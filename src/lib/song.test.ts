@@ -1,0 +1,189 @@
+import { describe, expect, it } from 'vitest';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { parseChunks, parseSong, type Line } from './song';
+
+const SONGS_DIR = join(__dirname, '../../songs');
+const songFiles = readdirSync(SONGS_DIR).filter((f) => f.endsWith('.cho'));
+
+const lyricLines = (lines: Line[]) => lines.filter((l) => l.kind === 'lyric');
+const wordCount = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
+
+describe('parseChunks', () => {
+  it('pins each chord to the text right after it', () => {
+    expect(parseChunks('Ay, ay, ay, [C]ay, canta y no [G7]llores')).toEqual([
+      { text: 'Ay, ay, ay, ' },
+      { chord: 'C', text: 'ay, canta y no ' },
+      { chord: 'G7', text: 'llores' },
+    ]);
+  });
+
+  it('handles a chord at the very start and at the very end', () => {
+    expect(parseChunks('[C]la la[G]')).toEqual([
+      { chord: 'C', text: 'la la' },
+      { chord: 'G', text: '' },
+    ]);
+  });
+
+  it('handles two chords in a row', () => {
+    expect(parseChunks('cora[G7][C]zones')).toEqual([
+      { text: 'cora' },
+      { chord: 'G7', text: '' },
+      { chord: 'C', text: 'zones' },
+    ]);
+  });
+
+  it('returns plain text when there are no chords', () => {
+    expect(parseChunks('just words')).toEqual([{ text: 'just words' }]);
+  });
+});
+
+describe('parseSong', () => {
+  const src = `
+{title: Test Song}
+{artist: Someone}
+{language: es}
+{key: C}
+{tempo: 120}
+{time: 3/4}
+{difficulty: 9}
+{tags: a, b ,c}
+{capo: 2}
+{mood: happy}
+
+[C] [G7] [C]
+
+{soc}
+Ay, [C]ay, canta
+@en: ai, ai, KAHN-tah
+@ru: ай, ай, ка́нта
+@mean-en: ay, ay, sing
+@mean-ru: ай, ай, пой
+{eoc}
+
+{start_of_verse: Verse 2}
+{c: slowly}
+no chords here
+# a note that is not shown
+{end_of_verse}
+
+{start_of_tab}
+A|--0--|
+E|-----|
+
+C|--3--|
+{end_of_tab}
+`;
+  const song = parseSong(src, 'test');
+
+  it('reads the song details', () => {
+    expect(song.id).toBe('test');
+    expect(song.meta).toMatchObject({
+      title: 'Test Song',
+      artist: 'Someone',
+      language: 'es',
+      key: 'C',
+      tempo: 120,
+      time: '3/4',
+      difficulty: 5, // capped at 5
+      tags: ['a', 'b', 'c'],
+      capo: 2,
+      other: { mood: 'happy' },
+    });
+  });
+
+  it('splits the song into sections with labels', () => {
+    expect(song.sections.map((s) => [s.kind, s.label])).toEqual([
+      ['other', ''],
+      ['chorus', 'Chorus'],
+      ['verse', 'Verse 2'],
+      ['tab', 'Tab'],
+    ]);
+  });
+
+  it('recognises a line of only chords', () => {
+    expect(song.sections[0].lines).toEqual([{ kind: 'chords', chords: ['C', 'G7', 'C'] }]);
+  });
+
+  it('attaches pronunciation and translation to the lyric line above', () => {
+    const line = song.sections[1].lines[0];
+    expect(line.kind).toBe('lyric');
+    if (line.kind !== 'lyric') return;
+    expect(line.extras).toEqual({
+      en: 'ai, ai, KAHN-tah',
+      ru: 'ай, ай, ка́нта',
+      meanEn: 'ay, ay, sing',
+      meanRu: 'ай, ай, пой',
+    });
+  });
+
+  it('keeps comments and skips # notes', () => {
+    expect(song.sections[2].lines).toEqual([
+      { kind: 'comment', text: 'slowly' },
+      { kind: 'lyric', chunks: [{ text: 'no chords here' }], extras: {} },
+    ]);
+  });
+
+  it('keeps tab lines exactly as written', () => {
+    expect(song.sections[3].lines).toEqual([
+      { kind: 'tab', text: 'A|--0--|' },
+      { kind: 'tab', text: 'E|-----|' },
+      { kind: 'tab', text: 'C|--3--|' },
+    ]);
+  });
+
+  it('lists every chord once, in order', () => {
+    expect(song.chords).toEqual(['C', 'G7']);
+  });
+
+  it('collects the lyric text for search', () => {
+    expect(song.plainText).toBe('Ay, ay, canta\nno chords here');
+  });
+
+  it('copes with Windows line endings', () => {
+    const s = parseSong('{title: X}\r\n[C]hello\r\n', 'x');
+    expect(s.meta.title).toBe('X');
+    expect(s.chords).toEqual(['C']);
+  });
+});
+
+describe('sample song files', () => {
+  it('there are sample songs', () => {
+    expect(songFiles.length).toBeGreaterThanOrEqual(3);
+  });
+
+  for (const file of songFiles) {
+    describe(file, () => {
+      const song = parseSong(readFileSync(join(SONGS_DIR, file), 'utf8'), file);
+
+      it('has a title, artist and some chords', () => {
+        expect(song.meta.title).not.toBe('');
+        expect(song.meta.artist).not.toBe('');
+        expect(song.chords.length).toBeGreaterThan(0);
+      });
+
+      it('every pronunciation/translation line has one word per lyric word', () => {
+        for (const section of song.sections) {
+          for (const line of lyricLines(section.lines)) {
+            if (line.kind !== 'lyric') continue;
+            const words = wordCount(line.chunks.map((c) => c.text).join(''));
+            for (const [key, value] of Object.entries(line.extras)) {
+              expect(wordCount(value!), `${key}: "${value}"`).toBe(words);
+            }
+          }
+        }
+      });
+
+      it('Russian-letter lines use no English letters', () => {
+        for (const section of song.sections) {
+          for (const line of lyricLines(section.lines)) {
+            if (line.kind !== 'lyric') continue;
+            for (const v of [line.extras.ru, line.extras.meanRu]) {
+              if (v) expect(v).not.toMatch(/[A-Za-z]/);
+            }
+          }
+        }
+      });
+    });
+  }
+});

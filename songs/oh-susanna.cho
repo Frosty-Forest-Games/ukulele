@@ -1,0 +1,27 @@
+# Public domain: Stephen Foster, 1848.
+{title: Oh! Susanna}
+{artist: Stephen Foster}
+{language: en}
+{key: C}
+{tempo: 100}
+{time: 4/4}
+{difficulty: 1}
+{tags: folk, american}
+{strum: D-DU-UDU}
+
+{start_of_intro}
+[C] [G7] [C]
+{end_of_intro}
+
+{start_of_verse}
+I [C]come from Alabama with my [G7]banjo on my knee,
+I'm [C]going to Louisiana, my [G7]true love for to [C]see.
+It [C]rained all night the day I left, the [G7]weather it was dry,
+The [C]sun so hot I froze to death, Su[G7]sanna, don't you [C]cry.
+{end_of_verse}
+
+{start_of_chorus}
+[F]Oh! Su[F]sanna, oh [C]don't you cry for [G7]me,
+@ru: оу! сюза́нна, оу до́унт ю край фо ми
+For I [C]come from Alabama with my [G7]banjo on my [C]knee.
+{end_of_chorus}
