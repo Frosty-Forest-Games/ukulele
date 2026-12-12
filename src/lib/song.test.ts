@@ -3,8 +3,13 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseChunks, parseSong, type Line } from './song';
 
-const SONGS_DIR = join(__dirname, '../../songs');
-const songFiles = readdirSync(SONGS_DIR).filter((f) => f.endsWith('.cho'));
+// Checks both the app's songs and the public-domain test songs.
+const SONG_DIRS = [join(__dirname, '../../songs'), join(__dirname, '../../tests/fixtures/songs')];
+const songFiles = SONG_DIRS.flatMap((dir) =>
+  readdirSync(dir)
+    .filter((f) => f.endsWith('.cho'))
+    .map((f) => join(dir, f)),
+);
 
 const lyricLines = (lines: Line[]) => lines.filter((l) => l.kind === 'lyric');
 const wordCount = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
@@ -153,8 +158,8 @@ describe('sample song files', () => {
   });
 
   for (const file of songFiles) {
-    describe(file, () => {
-      const song = parseSong(readFileSync(join(SONGS_DIR, file), 'utf8'), file);
+    describe(file.split('/songs/').pop()!, () => {
+      const song = parseSong(readFileSync(file, 'utf8'), file);
 
       it('has a title, artist and some chords', () => {
         expect(song.meta.title).not.toBe('');

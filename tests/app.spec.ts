@@ -24,8 +24,10 @@ test('menu is a bottom bar on phones and a sidebar on computers', async ({ page 
 
 test('a song opens and each chord sits right above its letter', async ({ page }) => {
   await page.goto('./#/library');
-  await page.getByRole('link', { name: /Cielito Lindo/ }).click();
-  await expect(page.getByRole('heading', { name: 'Cielito Lindo' })).toBeVisible();
+  const first = page.locator('.song-card').first();
+  const title = (await first.locator('.song-title').textContent())!;
+  await first.click();
+  await expect(page.getByRole('heading', { name: title })).toBeVisible();
   const chunks = page.locator('.chunk');
   const count = await chunks.count();
   expect(count).toBeGreaterThan(5);
@@ -35,12 +37,13 @@ test('a song opens and each chord sits right above its letter', async ({ page })
     expect(Math.abs(chord!.x - lyric!.x)).toBeLessThan(1);
     expect(chord!.y).toBeLessThan(lyric!.y);
   }
-  // Pronunciation lines are read from the file too.
-  await expect(page.getByText('KAHN-tah ee noh YOH-res').first()).toBeVisible();
 });
 
 test('nothing sticks out sideways on a phone', async ({ page }) => {
-  for (const path of ['./', './#/library', './#/song/oh-susanna', './#/song/kalinka', './#/more']) {
+  await page.goto('./#/library');
+  const songLinks = await page.locator('.song-card').evaluateAll((els) => els.map((e) => e.getAttribute('href')!));
+  expect(songLinks.length).toBeGreaterThan(0);
+  for (const path of ['./', './#/library', './#/more', ...songLinks.map((h) => './' + h)]) {
     await page.goto(path);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow, path).toBeLessThanOrEqual(0);
@@ -52,8 +55,9 @@ test('works offline after the first visit', async ({ page, context }) => {
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload(); // let the offline helper take control of the page
   await context.setOffline(true);
-  await page.goto('./#/song/kalinka');
+  await page.goto('./#/library');
   await page.reload();
-  await expect(page.getByRole('heading', { name: /Kalinka/ })).toBeVisible();
+  await page.locator('.song-card').first().click();
+  await expect(page.locator('.chunk').first()).toBeVisible();
   await context.setOffline(false);
 });

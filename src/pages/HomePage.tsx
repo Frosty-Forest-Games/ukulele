@@ -7,7 +7,7 @@ export default function HomePage() {
       <h1>Welcome</h1>
       <div className="card">
         <p>
-          Your ukulele songbook is set up. Right now it holds <strong>{songs.length} sample songs</strong>.
+          Your ukulele songbook is set up. Right now it holds <strong>{songs.length} songs</strong>.
         </p>
         <p>
           <Link to="/library" className="button">
