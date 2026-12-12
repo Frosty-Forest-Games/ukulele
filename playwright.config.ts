@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: 'tests',
-  use: { baseURL: 'http://localhost:4791/ukulele/' },
+  use: { baseURL: process.env.BASE_URL ?? 'http://localhost:4791/ukulele/' },
   webServer: {
     command: 'npm run preview -- --port 4791 --strictPort',
     url: 'http://localhost:4791/ukulele/',
