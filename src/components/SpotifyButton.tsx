@@ -1,19 +1,11 @@
 import { spotifySearchUrl } from '../lib/library';
 
 /** Opens the saved Spotify link (the Spotify app opens on phones), or a Spotify search. */
-export default function SpotifyButton({
-  url,
-  search,
-  kind = 'song',
-}: {
-  url?: string;
-  search: string;
-  kind?: 'song' | 'artist';
-}) {
+export default function SpotifyButton({ url, search }: { url?: string; search: string }) {
   return (
     <a
       className="spotify-button"
-      href={url || spotifySearchUrl(search, kind)}
+      href={url || spotifySearchUrl(search)}
       target="_blank"
       rel="noopener noreferrer"
     >

@@ -45,10 +45,8 @@ export function artistPath(name: string): string {
   return `/artist/${encodeURIComponent(name)}`;
 }
 
-/** Spotify search. For a song, open the "Songs" results so the track is first, not the artist. */
-export function spotifySearchUrl(query: string, kind: 'song' | 'artist' = 'song'): string {
-  const base = `https://open.spotify.com/search/${encodeURIComponent(query)}`;
-  return kind === 'song' ? `${base}/tracks` : `${base}/artists`;
+export function spotifySearchUrl(query: string): string {
+  return `https://open.spotify.com/search/${encodeURIComponent(query)}`;
 }
 
 export const LANGUAGE_NAMES: Record<string, string> = {
