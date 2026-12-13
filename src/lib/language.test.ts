@@ -15,3 +15,18 @@ describe('languageName', () => {
     expect(languageName('')).toBe('Unknown');
   });
 });
+
+describe('language choices', () => {
+  it('lists common languages by name, English among them', async () => {
+    const { commonLanguages } = await import('./language');
+    const list = commonLanguages();
+    expect(list.find((l) => l.code === 'en')?.name).toBe('English');
+    expect(list.map((l) => l.name)).toEqual([...list.map((l) => l.name)].sort((a, b) => a.localeCompare(b)));
+  });
+
+  it('checks typed codes', async () => {
+    const { isLanguageCode } = await import('./language');
+    expect(['en', 'haw', 'pt-BR'].every(isLanguageCode)).toBe(true);
+    expect(['', 'English', 'e', '12'].some(isLanguageCode)).toBe(false);
+  });
+});

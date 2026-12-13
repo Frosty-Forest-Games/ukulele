@@ -5,6 +5,7 @@ import {
   Heart,
   Minus,
   Moon,
+  Pencil,
   Pause,
   Play,
   Plus,
@@ -13,7 +14,7 @@ import {
   Sun,
   X,
 } from 'lucide-react';
-import { artistPath, useLibrary } from '../lib/library';
+import { artistPath, isEdited, isUserSong, useLibrary } from '../lib/library';
 import { formatShift, nextShift, transposer } from '../lib/chords';
 import {
   DEFAULT_SCROLL_SPEED,
@@ -133,6 +134,11 @@ export default function SongPage() {
             {facts.join(' · ')}
           </p>
         )}
+        {(isEdited(song.id, data) || isUserSong(song.id, data)) && (
+          <p className="muted small song-origin">
+            {isUserSong(song.id, data) ? 'Added in the app on this device' : 'Edited on this device'}
+          </p>
+        )}
         <div className="song-actions">
           <label className="status-select">
             <span className="visually-hidden">Status</span>
@@ -157,6 +163,9 @@ export default function SongPage() {
             <Heart size={22} aria-hidden fill={state?.favorite ? 'currentColor' : 'none'} />
           </button>
           <SpotifyButton url={m.spotify} search={`${m.title} ${m.artist}`} />
+          <Link className="chip-button" to={`/song/${encodeURIComponent(song.id)}/edit`}>
+            <Pencil size={16} aria-hidden /> Edit
+          </Link>
           {m.youtube && (
             <a className="chip-button" href={m.youtube} target="_blank" rel="noopener noreferrer">
               YouTube

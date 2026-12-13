@@ -194,3 +194,8 @@ export function chordName(root: number, typeId: string, flats = false): string {
 }
 
 export const ROOT_LABELS = ['C', 'C#/Db', 'D', 'D#/Eb', 'E', 'F', 'F#/Gb', 'G', 'G#/Ab', 'A', 'A#/Bb', 'B'];
+
+// How each root is usually written: C#, Eb, F#, Ab, Bb.
+const USUAL_FLAT = [false, false, false, true, false, false, false, false, true, false, true, false];
+/** A chord name with the root written the usual way (Eb, not D#). */
+export const usualChordName = (root: number, typeId: string) => chordName(root, typeId, USUAL_FLAT[root]);

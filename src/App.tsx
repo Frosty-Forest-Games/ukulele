@@ -4,6 +4,7 @@ import { BookOpen, Home, Music, Timer, Menu } from 'lucide-react';
 import HomePage from './pages/HomePage';
 import LibraryPage from './pages/LibraryPage';
 import SongPage from './pages/SongPage';
+import SongEditPage from './pages/SongEditPage';
 import ArtistPage from './pages/ArtistPage';
 import ChordsPage from './pages/ChordsPage';
 import ComingSoon from './pages/ComingSoon';
@@ -67,6 +68,7 @@ export default function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/library" element={<LibraryPage />} />
           <Route path="/song/:id" element={<SongPage />} />
+          <Route path="/song/:id/edit" element={<SongEditPage />} />
           <Route path="/artist/:name" element={<ArtistPage />} />
           <Route
             path="/practice"

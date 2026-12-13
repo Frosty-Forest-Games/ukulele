@@ -7,9 +7,9 @@ import {
   CHORD_TYPES,
   MAIN_TYPE_COUNT,
   ROOT_LABELS,
-  chordName,
   parseChordName,
   spellChord,
+  usualChordName,
 } from '../lib/chordTheory';
 import { useLibrary } from '../lib/library';
 import { filterSongs } from '../lib/search';
@@ -17,9 +17,7 @@ import { strum } from '../lib/sound';
 import { updateSettings, useDeviceData } from '../lib/store';
 import { TUNINGS, getTuning, voicingPitches, type TuningId } from '../lib/voicings';
 
-// How each root is usually written: C#, Eb, F#, Ab, Bb.
-const USUAL_FLAT = [false, false, false, true, false, false, false, false, true, false, true, false];
-const nameFor = (root: number, typeId: string) => chordName(root, typeId, USUAL_FLAT[root]);
+const nameFor = usualChordName;
 
 const TABS = [
   { id: 'find', label: 'Find a chord' },
