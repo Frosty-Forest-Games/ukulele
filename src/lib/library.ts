@@ -49,18 +49,4 @@ export function spotifySearchUrl(query: string): string {
   return `https://open.spotify.com/search/${encodeURIComponent(query)}`;
 }
 
-export const LANGUAGE_NAMES: Record<string, string> = {
-  en: 'English',
-  es: 'Spanish',
-  ru: 'Russian',
-  fr: 'French',
-  de: 'German',
-  it: 'Italian',
-  pt: 'Portuguese',
-  uk: 'Ukrainian',
-  haw: 'Hawaiian',
-};
-
-export function languageName(code: string): string {
-  return LANGUAGE_NAMES[code] ?? code.toUpperCase();
-}
+export { languageName } from './language';
