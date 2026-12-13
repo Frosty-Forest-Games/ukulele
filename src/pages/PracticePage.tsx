@@ -37,14 +37,6 @@ export default function PracticePage() {
         {tab === 'trainer' && <ChordTrainer />}
         {tab === 'log' && <PracticeLog />}
       </div>
-      <div className="card">
-        <p className="muted">Coming in Phase 7:</p>
-        <ul className="plain-list">
-          <li>
-            <span className="phase-badge">Phase 7</span> Section loop, setlists
-          </li>
-        </ul>
-      </div>
     </div>
   );
 }
