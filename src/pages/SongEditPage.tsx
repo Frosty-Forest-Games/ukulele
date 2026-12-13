@@ -1,7 +1,7 @@
 // The song editor: move, add, change and delete chords, copy chords between
 // verses, and change the song's details. Changes are kept on this device.
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useBlocker, useNavigate, useParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Download, Plus, Redo2, RotateCcw, Trash2, Undo2, X } from 'lucide-react';
 import {
   addChord,
@@ -64,7 +64,7 @@ function Editor({ id, start }: { id: string; start: ESong }) {
   const data = useDeviceData();
   const navigate = useNavigate();
   const [history, setHistory] = useState<History>(() => startHistory(start));
-  const [savedText, setSavedText] = useState(() => editableToText(start));
+  const [savedText] = useState(() => editableToText(start));
   const [selected, setSelected] = useState<Selected | null>(null);
   const [picker, setPicker] = useState<Picker | null>(null);
   const [tab, setTab] = useState<'chords' | 'details'>('chords');
@@ -148,23 +148,31 @@ function Editor({ id, start }: { id: string; start: ESong }) {
     return () => document.removeEventListener('keydown', onKey);
   }, [picker, selected, nudge, removeSelected, doUndo, doRedo]);
 
-  // Warn before leaving with unsaved changes: closing the tab, or tapping a link.
+  // Warn before leaving with unsaved changes: Back button, swipe-back, links,
+  // menu, or closing the tab. Saving, Cancel and Restore leave on purpose.
+  const dirtyRef = useRef(dirty);
+  dirtyRef.current = dirty;
+  const leavingOnPurpose = useRef(false);
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      dirtyRef.current && !leavingOnPurpose.current && currentLocation.pathname !== nextLocation.pathname,
+  );
+  const asking = useRef(false);
+  useEffect(() => {
+    if (blocker.state !== 'blocked') {
+      asking.current = false;
+      return;
+    }
+    if (asking.current) return; // already asked about this one
+    asking.current = true;
+    if (window.confirm(LEAVE_WARNING)) blocker.proceed();
+    else blocker.reset();
+  }, [blocker]);
   useEffect(() => {
     if (!dirty) return;
     const onUnload = (e: BeforeUnloadEvent) => e.preventDefault();
-    const onClick = (e: MouseEvent) => {
-      const a = (e.target as HTMLElement).closest('a[href]');
-      if (a && !window.confirm(LEAVE_WARNING)) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-    };
     window.addEventListener('beforeunload', onUnload);
-    document.addEventListener('click', onClick, true);
-    return () => {
-      window.removeEventListener('beforeunload', onUnload);
-      document.removeEventListener('click', onClick, true);
-    };
+    return () => window.removeEventListener('beforeunload', onUnload);
   }, [dirty]);
 
   const save = () => {
@@ -177,13 +185,13 @@ function Editor({ id, start }: { id: string; start: ESong }) {
       const same = original !== undefined && editableToText(toEditable(parseSong(original, id))) === text;
       updateSong(id, { edited: same ? undefined : text });
     }
-    setSavedText(text);
+    leavingOnPurpose.current = true;
     navigate(`/song/${encodeURIComponent(id)}`, { replace: true });
   };
 
   const leave = () => {
     if (dirty && !window.confirm(LEAVE_WARNING)) return;
-    setSavedText(text); // so the link guard doesn't ask again
+    leavingOnPurpose.current = true;
     navigate(`/song/${encodeURIComponent(id)}`, { replace: true });
   };
 
@@ -281,7 +289,7 @@ function Editor({ id, start }: { id: string; start: ESong }) {
               onClick={() => {
                 if (!window.confirm('Go back to the song as it was first added? Your chord and detail changes are removed.')) return;
                 updateSong(id, { edited: undefined });
-                setSavedText(text);
+                leavingOnPurpose.current = true;
                 navigate(`/song/${encodeURIComponent(id)}`, { replace: true });
               }}
             >
@@ -293,7 +301,7 @@ function Editor({ id, start }: { id: string; start: ESong }) {
               className="chip-button danger"
               onClick={() => {
                 if (!window.confirm(`Delete "${es.meta.title}" from this device? This can't be undone.`)) return;
-                setSavedText(text);
+                leavingOnPurpose.current = true;
                 deleteUserSong(id);
                 navigate('/library', { replace: true });
               }}

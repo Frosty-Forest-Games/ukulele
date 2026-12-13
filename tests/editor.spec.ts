@@ -6,6 +6,7 @@ const saved = (page: Page) =>
 
 const openEditor = async (page: Page) => {
   await page.goto('./#/song/departed');
+  await page.reload(); // a fresh page load, like opening the app
   await page.getByRole('link', { name: 'Edit' }).click();
   await expect(page.getByRole('heading', { name: 'Edit: Departed' })).toBeVisible();
 };
@@ -143,18 +144,53 @@ test('leaving with unsaved changes asks first', async ({ page }) => {
   await flatLine(page).getByRole('button', { name: 'Chord F7' }).click();
   await page.getByRole('button', { name: 'Delete chord' }).click();
 
-  page.once('dialog', (d) => d.dismiss());
-  await page.getByRole('button', { name: 'Cancel' }).click();
+  const answer = (yes: boolean) => page.waitForEvent('dialog').then((d) => (yes ? d.accept() : d.dismiss()));
+  await Promise.all([answer(false), page.getByRole('button', { name: 'Cancel' }).click()]);
   await expect(page.getByRole('heading', { name: 'Edit: Departed' })).toBeVisible();
 
-  page.once('dialog', (d) => d.dismiss());
-  await page.getByRole('navigation').getByRole('link', { name: 'Library' }).click();
+  await Promise.all([answer(false), page.getByRole('navigation').getByRole('link', { name: 'Library' }).click()]);
   await expect(page.getByRole('heading', { name: 'Edit: Departed' })).toBeVisible();
 
-  page.once('dialog', (d) => d.accept());
-  await page.getByRole('button', { name: 'Cancel' }).click();
+  await Promise.all([answer(true), page.getByRole('button', { name: 'Cancel' }).click()]);
   await expect(page.getByRole('heading', { level: 1, name: 'Departed' })).toBeVisible();
   expect(await saved(page)).toBeUndefined();
+});
+
+test('the Back button and swipe-back ask before losing changes', async ({ page }) => {
+  await openEditor(page);
+  await flatLine(page).getByRole('button', { name: 'Chord F7' }).click();
+  await page.getByRole('button', { name: 'Delete chord' }).click();
+
+  let asked = 0;
+  page.once('dialog', (d) => {
+    asked++;
+    void d.dismiss();
+  });
+  await page.evaluate(() => history.back());
+  await expect.poll(() => asked).toBe(1);
+  await expect(page.getByRole('heading', { name: 'Edit: Departed' })).toBeVisible();
+  await expect(flatLine(page).getByRole('button', { name: 'Chord F7' })).toHaveCount(0); // change still there
+
+  page.once('dialog', (d) => d.accept());
+  await page.evaluate(() => history.back());
+  await expect(page.getByRole('heading', { level: 1, name: 'Departed' })).toBeVisible();
+});
+
+test('no question when nothing changed, or after saving', async ({ page }) => {
+  let asked = 0;
+  page.on('dialog', (d) => {
+    asked++;
+    void d.dismiss();
+  });
+  await openEditor(page);
+  await page.evaluate(() => history.back());
+  await expect(page.getByRole('heading', { level: 1, name: 'Departed' })).toBeVisible();
+  await page.getByRole('link', { name: 'Edit' }).click();
+  await flatLine(page).getByRole('button', { name: 'Chord F7' }).click();
+  await page.getByRole('button', { name: 'Delete chord' }).click();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Departed' })).toBeVisible();
+  expect(asked).toBe(0);
 });
 
 test('the editor shows the original key even when the song is transposed', async ({ page }) => {
