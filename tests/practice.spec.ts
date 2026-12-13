@@ -85,3 +85,40 @@ test('Home fits the screen', async ({ page }) => {
   const box = await page.locator('.play-something').boundingBox();
   expect(box!.x + box!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
 });
+
+test('tabs show only in the "Chords + tabs" view', async ({ page }) => {
+  const { readFileSync } = await import('node:fs');
+  await page.goto('./');
+  await page.evaluate((t) => {
+    localStorage.clear();
+    localStorage.setItem('ukulele-data', JSON.stringify({ version: 1, songs: {}, settings: {}, userSongs: { 'cielito-lindo': t } }));
+  }, readFileSync('tests/fixtures/songs/cielito-lindo.cho', 'utf8'));
+  await page.reload();
+  await page.goto('./#/song/cielito-lindo');
+  await expect(page.locator('pre.tab')).toHaveCount(0);
+  await page.getByRole('combobox', { name: 'View' }).selectOption('tabs');
+  await expect(page.locator('pre.tab').first()).toContainText('A|-----0---3---|');
+  await expect(page.locator('.sheet .chord').first()).toBeVisible(); // chords too
+
+  await page.goto('./#/song/departed');
+  const options = await page.getByRole('combobox', { name: 'View' }).locator('option').allTextContents();
+  expect(options).not.toContain('Chords + tabs');
+});
+
+test('two columns on wide screens', async ({ page }, info) => {
+  await seed(page, {});
+  await page.goto('./#/song/departed');
+  const button = page.getByRole('button', { name: 'Two columns' });
+  if (info.project.name === 'phone') {
+    await expect(button).toBeHidden();
+    return;
+  }
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await button.click();
+  await expect(page.locator('.sheet')).toHaveCSS('column-count', '2');
+  const sections = page.locator('.sheet-section');
+  const xs = await sections.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
+  expect(new Set(xs).size).toBeGreaterThan(1); // some sections in the second column
+  await button.click();
+  await expect(page.locator('.sheet')).toHaveCSS('column-count', 'auto');
+});

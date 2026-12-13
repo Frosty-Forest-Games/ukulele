@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react';
 import type { TuningId } from './voicings';
 
 export type Status = 'unlearned' | 'learning' | 'learned' | 'archived';
-export type ViewMode = 'chords' | 'lyrics' | 'chords-only';
+export type ViewMode = 'chords' | 'tabs' | 'lyrics' | 'chords-only';
 export type Theme = 'system' | 'light' | 'dark';
 /** Pronunciation lines shown under the words. */
 export type PronMode = 'off' | 'en' | 'ru' | 'en+ru';
@@ -53,6 +53,8 @@ export interface Settings {
   myChords: string[];
   /** Pronunciation and translation defaults per song language ("es" → …). */
   langDefaults: Record<string, { pron?: PronMode; trans?: TransMode }>;
+  /** Songs in two columns on wide screens. */
+  twoColumns: boolean;
   /** Statuses "Play something" picks from. */
   playStatuses: Status[];
 }
@@ -76,6 +78,7 @@ export const DEFAULT_SETTINGS: Settings = {
   myChords: [],
   langDefaults: {},
   playStatuses: ['unlearned', 'learning', 'learned'],
+  twoColumns: false,
 };
 export const DEFAULT_SCROLL_SPEED = 5;
 

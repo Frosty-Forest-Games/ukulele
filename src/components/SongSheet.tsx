@@ -47,6 +47,8 @@ export default function SongSheet({ song, view, chord, onChord, extras = [], onW
         if (view === 'chords-only')
           return <ChordsOnlySection key={i} section={section} chord={chord} onChord={onChord} />;
         if (view === 'lyrics' && !section.lines.some((l) => l.kind === 'lyric')) return null;
+        // Tabs only in the "Chords + tabs" view.
+        if (section.kind === 'tab' && view !== 'tabs') return null;
         return (
           <section key={i} className={`sheet-section kind-${section.kind}`}>
             {section.label && <h2 className="section-label">{section.label}</h2>}
@@ -92,9 +94,9 @@ function SheetLine({
         </p>
       );
     case 'tab':
-      return <pre className="tab">{line.text}</pre>;
+      return view === 'tabs' ? <pre className="tab">{line.text}</pre> : null;
     case 'lyric': {
-      const showChords = view === 'chords' && line.chunks.some((c) => c.chord);
+      const showChords = (view === 'chords' || view === 'tabs') && line.chunks.some((c) => c.chord);
       const hasExtras = Object.values(line.extras).some(Boolean);
       if (hasExtras) {
         const aligned = alignLine(line.chunks, line.extras);

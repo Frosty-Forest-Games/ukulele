@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
+  Columns2,
   Heart,
   Minus,
   Moon,
@@ -30,6 +31,7 @@ import {
   type ViewMode,
 } from '../lib/store';
 import { useAutoScroll } from '../lib/useAutoScroll';
+import { hasTabs } from '../lib/search';
 import { useIsDark } from '../lib/theme';
 import { DifficultyDots, LanguageBadge } from '../components/SongBits';
 import SongSheet, { type TappedWord } from '../components/SongSheet';
@@ -47,6 +49,7 @@ const TEXT_STEP = 0.1;
 
 const VIEWS: { value: ViewMode; label: string }[] = [
   { value: 'chords', label: 'Chords + lyrics' },
+  { value: 'tabs', label: 'Chords + tabs' },
   { value: 'lyrics', label: 'Lyrics only' },
   { value: 'chords-only', label: 'Chords only' },
 ];
@@ -64,7 +67,9 @@ export default function SongPage() {
   const isDark = useIsDark(settings.theme);
 
   const steps = state?.transpose ?? 0;
-  const view = state?.view ?? 'chords';
+  const songHasTabs = !!song && hasTabs(song);
+  const savedView = state?.view ?? 'chords';
+  const view = savedView === 'tabs' && !songHasTabs ? 'chords' : savedView;
   const speed = state?.scrollSpeed ?? DEFAULT_SCROLL_SPEED;
   const [scrollMode, setScrollMode] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -253,7 +258,7 @@ export default function SongPage() {
             value={view}
             onChange={(e) => updateSong(song.id, { view: e.target.value as ViewMode })}
           >
-            {VIEWS.map((v) => (
+            {VIEWS.filter((v) => v.value !== 'tabs' || songHasTabs).map((v) => (
               <option key={v.value} value={v.value}>
                 {v.label}
               </option>
@@ -337,6 +342,14 @@ export default function SongPage() {
 
         <div className="tool-group">
           <button
+            className={settings.twoColumns ? 'icon-button wide-only active' : 'icon-button wide-only'}
+            aria-label="Two columns"
+            aria-pressed={settings.twoColumns}
+            onClick={() => updateSettings({ twoColumns: !settings.twoColumns })}
+          >
+            <Columns2 size={18} aria-hidden />
+          </button>
+          <button
             className="icon-button"
             aria-label={isDark ? 'Light theme' : 'Dark theme'}
             onClick={() => updateSettings({ theme: isDark ? 'light' : 'dark' })}
@@ -349,7 +362,7 @@ export default function SongPage() {
       <ChordSection chords={shownChords} songId={song.id} onChord={setPopupChord} />
 
       <div
-        className="sheet-wrap"
+        className={settings.twoColumns ? 'sheet-wrap two-columns' : 'sheet-wrap'}
         style={{ fontSize: `${textSize}rem` }}
         onClick={() => {
           // While auto-scroll is on, tapping the song pauses or resumes it.

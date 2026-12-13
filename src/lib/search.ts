@@ -64,7 +64,7 @@ export function isPlayable(song: Song, data: DeviceData): boolean {
 }
 
 export function hasTabs(song: Song): boolean {
-  return song.sections.some((s) => s.kind === 'tab');
+  return song.sections.some((s) => s.kind === 'tab' || s.lines.some((l) => l.kind === 'tab'));
 }
 
 function inCollection(song: Song, collection: Collection, data: DeviceData): boolean {
