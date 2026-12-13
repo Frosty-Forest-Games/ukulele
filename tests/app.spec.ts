@@ -161,10 +161,14 @@ test('artist pages open from the song card and the song page', async ({ page }) 
   await expect(page.locator('.song-card .song-title')).toHaveText(['Departed']);
   await expect(page.getByRole('link', { name: 'Search on Spotify' })).toHaveAttribute(
     'href',
-    'https://open.spotify.com/search/Bridge%20City%20Sinners',
+    'https://open.spotify.com/search/Bridge%20City%20Sinners/artists',
   );
 
   await page.goto('./#/song/the-man-with-the-skeleton-arms');
+  await expect(page.getByRole('link', { name: 'Search on Spotify' })).toHaveAttribute(
+    'href',
+    'https://open.spotify.com/search/The%20Man%20With%20The%20Skeleton%20Arms%20Sycamore%20Smith/tracks',
+  );
   await page.getByRole('link', { name: 'Sycamore Smith' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Sycamore Smith' })).toBeVisible();
 

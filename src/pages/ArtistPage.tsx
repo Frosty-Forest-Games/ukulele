@@ -25,7 +25,7 @@ export default function ArtistPage() {
         <>
           {artist?.bio && <p className="artist-bio">{artist.bio}</p>}
           <p>
-            <SpotifyButton url={artist?.spotify} search={name} />
+            <SpotifyButton url={artist?.spotify} search={name} kind="artist" />
           </p>
           <h2>
             {list.length} {list.length === 1 ? 'song' : 'songs'}
