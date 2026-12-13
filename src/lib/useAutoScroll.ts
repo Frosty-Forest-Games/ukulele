@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useWakeLock } from './useWakeLock';
 
 /** Pixels per second for each step of the speed slider. */
 export const PX_PER_SPEED_STEP = 3;
@@ -30,21 +31,10 @@ export function useAutoScroll(playing: boolean, speed: number, onEnd: () => void
     };
     frame = requestAnimationFrame(step);
 
-    // Keep the screen from switching off while scrolling.
-    let lock: WakeLockSentinel | null = null;
-    let cancelled = false;
-    navigator.wakeLock
-      ?.request('screen')
-      .then((l) => {
-        if (cancelled) l.release().catch(() => {});
-        else lock = l;
-      })
-      .catch(() => {});
-
     return () => {
-      cancelled = true;
       cancelAnimationFrame(frame);
-      lock?.release().catch(() => {});
     };
   }, [playing, speed, onEnd]);
+  // Keep the screen from switching off while scrolling.
+  useWakeLock(playing);
 }

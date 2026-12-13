@@ -53,6 +53,8 @@ export interface Settings {
   myChords: string[];
   /** Pronunciation and translation defaults per song language ("es" → …). */
   langDefaults: Record<string, { pron?: PronMode; trans?: TransMode }>;
+  /** Text size in performance mode (rem). */
+  perfTextSize: number;
   /** Songs in two columns on wide screens. */
   twoColumns: boolean;
   /** Statuses "Play something" picks from. */
@@ -79,6 +81,7 @@ export const DEFAULT_SETTINGS: Settings = {
   langDefaults: {},
   playStatuses: ['unlearned', 'learning', 'learned'],
   twoColumns: false,
+  perfTextSize: 1.6,
 };
 export const DEFAULT_SCROLL_SPEED = 5;
 

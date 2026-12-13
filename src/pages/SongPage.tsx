@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Columns2,
+  Maximize2,
   Heart,
   Minus,
   Moon,
@@ -36,6 +37,7 @@ import { useIsDark } from '../lib/theme';
 import { DifficultyDots, LanguageBadge } from '../components/SongBits';
 import SongSheet, { type TappedWord } from '../components/SongSheet';
 import WordPopup from '../components/WordPopup';
+import PerformanceView from '../components/PerformanceView';
 import ReviewButtons from '../components/ReviewButtons';
 import { reviewDueAt } from '../lib/practice';
 import { PRON_SHORT, TRANS_SHORT, nextPron, shownExtras, songModes } from '../lib/pronounce';
@@ -76,6 +78,8 @@ export default function SongPage() {
   const [popupChord, setPopupChord] = useState<string | null>(null);
   const closePopup = useCallback(() => setPopupChord(null), []);
   const [word, setWord] = useState<TappedWord | null>(null);
+  const [performing, setPerforming] = useState(false);
+  const stopPerforming = useCallback(() => setPerforming(false), []);
   const closeWord = useCallback(() => setWord(null), []);
   // Whether a refresh review was due when the song was opened (stays until you leave).
   const [reviewOpen, setReviewOpen] = useState(false);
@@ -103,6 +107,7 @@ export default function SongPage() {
     setPlaying(false);
     setPopupChord(null);
     setWord(null);
+    setPerforming(false);
   }, [songId]);
 
   const t = useMemo(
@@ -342,6 +347,16 @@ export default function SongPage() {
 
         <div className="tool-group">
           <button
+            className="chip-button"
+            onClick={() => {
+              setPlaying(false);
+              setScrollMode(false);
+              setPerforming(true);
+            }}
+          >
+            <Maximize2 size={18} aria-hidden /> Perform
+          </button>
+          <button
             className={settings.twoColumns ? 'icon-button wide-only active' : 'icon-button wide-only'}
             aria-label="Two columns"
             aria-pressed={settings.twoColumns}
@@ -379,6 +394,15 @@ export default function SongPage() {
         />
       </div>
       <SongNotes key={song.id} id={song.id} notes={state?.notes ?? ''} />
+      {performing && (
+        <PerformanceView
+          song={song}
+          view={view}
+          chord={t.chord}
+          extras={modes ? shownExtras(modes.pron, modes.trans) : []}
+          onExit={stopPerforming}
+        />
+      )}
       {word && <WordPopup tapped={word} onClose={closeWord} />}
       {popupChord && <ChordPopup key={popupChord} name={popupChord} songId={song.id} onClose={closePopup} />}
       {scrollMode && (

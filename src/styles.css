@@ -2292,3 +2292,73 @@ input[type='password'] {
     break-inside: avoid;
   }
 }
+
+/* ---------- Performance mode ---------- */
+.perf {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+.perf-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: calc(6px + env(safe-area-inset-top)) 12px 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.perf-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.perf-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px max(20px, env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.perf-end {
+  text-align: center;
+  font-size: 0.6em;
+  margin: 2em 0 30vh;
+}
+
+.perf-hint {
+  position: absolute;
+  bottom: calc(6px + env(safe-area-inset-bottom));
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  pointer-events: none;
+  animation: perf-hint-fade 4s forwards;
+}
+
+@keyframes perf-hint-fade {
+  0%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (min-width: 1100px) {
+  .perf-scroll.two-columns .sheet {
+    column-count: 2;
+    column-gap: 3em;
+    column-rule: 1px solid var(--line);
+  }
+}

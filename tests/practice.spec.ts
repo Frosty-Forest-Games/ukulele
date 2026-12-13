@@ -122,3 +122,47 @@ test('two columns on wide screens', async ({ page }, info) => {
   await button.click();
   await expect(page.locator('.sheet')).toHaveCSS('column-count', 'auto');
 });
+
+test('performance mode: big text, page turns by tap and keys', async ({ page }) => {
+  await seed(page, {});
+  await page.goto('./#/song/departed');
+  await page.getByRole('button', { name: 'Perform' }).click();
+  const perf = page.getByRole('dialog', { name: 'Performing Departed' });
+  await expect(perf).toBeVisible();
+  // The menu is covered.
+  const navBox = (await page.getByRole('navigation').boundingBox())!;
+  const onTop = await page.evaluate(
+    ([x, y]) => !!document.elementFromPoint(x, y)?.closest('.perf'),
+    [navBox.x + navBox.width / 2, navBox.y + navBox.height / 2],
+  );
+  expect(onTop).toBe(true);
+  const scroller = page.getByTestId('perf-scroll');
+  const ratio = () =>
+    scroller.evaluate((el) => parseFloat(getComputedStyle(el).fontSize) / parseFloat(getComputedStyle(document.documentElement).fontSize));
+  await expect.poll(ratio).toBeCloseTo(1.6);
+  const top = () => scroller.evaluate((el) => el.scrollTop);
+
+  await page.keyboard.press('PageDown');
+  await expect.poll(top).toBeGreaterThan(200);
+  const afterKey = await top();
+  await page.keyboard.press('ArrowLeft');
+  await expect.poll(top).toBeLessThan(afterKey);
+  await expect.poll(top).toBe(0);
+
+  // Tap the right edge: next page. Left edge: back.
+  const box = (await scroller.boundingBox())!;
+  await page.mouse.click(box.x + box.width - 10, box.y + box.height / 2);
+  await expect.poll(top).toBeGreaterThan(200);
+  await page.mouse.click(box.x + 10, box.y + box.height / 2);
+  await expect.poll(top).toBe(0);
+
+  // Middle: hide and show the top bar.
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(perf.getByRole('button', { name: 'Exit' })).toHaveCount(0);
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await perf.getByRole('button', { name: 'Bigger text' }).click();
+  await expect.poll(ratio).toBeCloseTo(1.8);
+
+  await page.keyboard.press('Escape');
+  await expect(perf).toHaveCount(0);
+});
