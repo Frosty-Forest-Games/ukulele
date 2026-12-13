@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useOfflineReady } from '../lib/offline';
 import { InstrumentSettings } from './ChordsPage';
 import { DEFAULT_SETTINGS, updateSettings, useDeviceData, type Theme } from '../lib/store';
@@ -45,6 +46,15 @@ export default function MorePage() {
         </div>
       </div>
       <div className="card">
+        <h2>Songs</h2>
+        <p>
+          <Link to="/import" className="button">
+            Add a song
+          </Link>
+        </p>
+        <p className="muted small">Paste a song from a chords website or a song file.</p>
+      </div>
+      <div className="card">
         <h2>Offline use</h2>
         <p>
           {offlineReady
@@ -60,7 +70,7 @@ export default function MorePage() {
         <p className="muted">Coming in later phases:</p>
         <ul className="plain-list">
           <li>
-            <span className="phase-badge">Phase 4</span> Import songs by copy-paste, backup export / import
+            <span className="phase-badge">Phase 4</span> Backup export / import
           </li>
           <li>
             <span className="phase-badge">Phase 7</span> Setlists

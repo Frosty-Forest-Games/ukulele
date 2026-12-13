@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Search, SlidersHorizontal, X } from 'lucide-react';
+import { Plus, Search, SlidersHorizontal, X } from 'lucide-react';
 import { artistPath, languageName, useLibrary } from '../lib/library';
 import {
   COLLECTIONS,
@@ -62,7 +62,12 @@ export default function LibraryPage() {
 
   return (
     <div className="page">
-      <h1>Library</h1>
+      <div className="page-head">
+        <h1>Library</h1>
+        <Link to="/import" className="chip-button">
+          <Plus size={16} aria-hidden /> Add a song
+        </Link>
+      </div>
 
       <div className="segmented" role="tablist" aria-label="Show">
         <button role="tab" aria-selected={view === 'songs'} onClick={() => set('view', undefined)}>

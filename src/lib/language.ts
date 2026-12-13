@@ -23,7 +23,7 @@ export function languageName(code: string): string {
 const COMMON_CODES = [
   'en', 'es', 'fr', 'de', 'it', 'pt', 'ru', 'uk', 'be', 'pl', 'cs', 'sk', 'nl', 'sv', 'no', 'da', 'fi', 'is',
   'ga', 'cy', 'gd', 'he', 'yi', 'ar', 'fa', 'tr', 'el', 'ro', 'hu', 'sr', 'hr', 'bg', 'lt', 'lv', 'et', 'ka',
-  'hy', 'hi', 'ja', 'ko', 'zh', 'vi', 'id', 'haw', 'la', 'eo',
+  'hy', 'hi', 'th', 'ja', 'ko', 'zh', 'vi', 'id', 'haw', 'la', 'eo',
 ];
 
 /** Common languages as { code, name }, sorted by name. */

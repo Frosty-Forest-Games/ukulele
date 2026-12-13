@@ -28,6 +28,8 @@ export interface ImportOptions {
   language?: string;
   /** Date added, YYYY-MM-DD. */
   added?: string;
+  /** Look for title and artist on the first two lines (default: yes). */
+  header?: boolean;
 }
 
 export function isChordToken(token: string): boolean {
@@ -127,7 +129,9 @@ export function convertChordSheet(source: string, options: ImportOptions = {}): 
   const firstTwo = lines.slice(0, 2);
   const looksLikeHeader =
     firstTwo.length === 2 && firstTwo.every((l) => l.trim() && !isChordLine(l) && !sectionLabel(l));
-  if (looksLikeHeader) {
+  if (options.header === false) {
+    // The caller already took care of title and artist.
+  } else if (looksLikeHeader) {
     title = title || firstTwo[0].trim();
     artist = artist || firstTwo[1].trim().replace(/^by\s+/i, '');
     start = 2;
