@@ -1927,3 +1927,13 @@ button:disabled {
   gap: 8px;
   margin-top: 12px;
 }
+
+.backup-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.backup-buttons .button {
+  gap: 6px;
+}
