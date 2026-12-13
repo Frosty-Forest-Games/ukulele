@@ -132,10 +132,12 @@ export default function SongPage() {
     return () => document.removeEventListener('keydown', onKey);
   }, [songId, modes]);
 
+  // Coming from the previous song of a setlist while it was scrolling: keep scrolling.
+  const keepScrolling = !!(location.state as { scroll?: boolean } | null)?.scroll;
   useEffect(() => {
     if (songId) updateSong(songId, { lastOpened: Date.now() });
-    setScrollMode(false);
-    setPlaying(false);
+    setScrollMode(keepScrolling);
+    setPlaying(keepScrolling);
     setPopupChord(null);
     setWord(null);
     setPerforming(false);
@@ -143,6 +145,8 @@ export default function SongPage() {
     setShowEasier(false);
     setLoop(null);
     stopTimer();
+    // Only when the song changes; keepScrolling is read at that moment.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [songId, stopTimer]);
 
   const t = useMemo(
@@ -220,7 +224,7 @@ export default function SongPage() {
         <ArrowLeft size={18} aria-hidden /> Back
       </button>
 
-      {setId && <SetlistBar setId={setId} songId={song.id} />}
+      {setId && <SetlistBar setId={setId} songId={song.id} scrolling={scrollMode} />}
 
       <header className="song-header">
         <h1 className="song-heading">{m.title}</h1>
@@ -524,7 +528,7 @@ export default function SongPage() {
           onWord={setWord}
         />
       </div>
-      {setId && <SetlistBar setId={setId} songId={song.id} end />}
+      {setId && <SetlistBar setId={setId} songId={song.id} scrolling={scrollMode} end />}
       <SongNotes key={song.id} id={song.id} notes={state?.notes ?? ''} />
       {performing && (
         <PerformanceView

@@ -60,3 +60,31 @@ test('add a song to a setlist from the song page and the library', async ({ page
   await page.getByRole('link', { name: 'Setlists' }).click();
   await expect(page.getByRole('link', { name: /Campfire/ })).toContainText('2 songs');
 });
+
+test('playing through: scrolling carries on to the next song', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'ukulele-data',
+      JSON.stringify({
+        version: 1,
+        songs: {},
+        settings: {},
+        userSongs: {},
+        setlists: { s1: { name: 'Jam', songs: ['departed', 'the-man-with-the-skeleton-arms'], created: 1 } },
+      }),
+    ),
+  );
+  await page.reload();
+  await page.goto('./#/song/departed?set=s1');
+  // Without scrolling, the next song opens still.
+  await page.getByRole('link', { name: /^Next song:/ }).first().click();
+  await expect(page.getByRole('heading', { level: 1, name: 'The Man With The Skeleton Arms' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Scroll', exact: true })).toBeVisible();
+  // With scrolling on, going on keeps it on.
+  await page.getByRole('link', { name: /^Previous song:/ }).click();
+  await page.getByRole('button', { name: 'Scroll', exact: true }).click();
+  await page.getByRole('link', { name: /^Next song:/ }).first().click();
+  await expect(page.getByRole('heading', { level: 1, name: 'The Man With The Skeleton Arms' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pause scrolling' })).toBeVisible();
+});

@@ -5,7 +5,18 @@ import { setlistSongPath } from '../lib/setlists';
 import { useDeviceData } from '../lib/store';
 
 /** While playing through a setlist: where you are, and the songs before and after. */
-export default function SetlistBar({ setId, songId, end }: { setId: string; songId: string; end?: boolean }) {
+export default function SetlistBar({
+  setId,
+  songId,
+  end,
+  scrolling,
+}: {
+  setId: string;
+  songId: string;
+  end?: boolean;
+  /** Auto-scroll is on: the next song starts scrolling too. */
+  scrolling?: boolean;
+}) {
   const data = useDeviceData();
   const { findSong } = useLibrary();
   const list = data.setlists[setId];
@@ -20,7 +31,7 @@ export default function SetlistBar({ setId, songId, end }: { setId: string; song
     return (
       <div className="setlist-end">
         {next ? (
-          <Link className="button setlist-next" to={setlistSongPath(setId, next)}>
+          <Link className="button setlist-next" to={setlistSongPath(setId, next)} state={{ scroll: scrolling }}>
             Next song: {findSong(next)!.meta.title} <ChevronRight size={20} aria-hidden />
           </Link>
         ) : (
@@ -35,7 +46,7 @@ export default function SetlistBar({ setId, songId, end }: { setId: string; song
   return (
     <nav className="setlist-bar" aria-label="Setlist">
       {prev ? (
-        <Link className="icon-button" to={setlistSongPath(setId, prev)} aria-label={`Previous song: ${findSong(prev)!.meta.title}`}>
+        <Link className="icon-button" to={setlistSongPath(setId, prev)} state={{ scroll: scrolling }} aria-label={`Previous song: ${findSong(prev)!.meta.title}`}>
           <ChevronLeft size={20} aria-hidden />
         </Link>
       ) : (
@@ -48,7 +59,7 @@ export default function SetlistBar({ setId, songId, end }: { setId: string; song
         </span>
       </Link>
       {next ? (
-        <Link className="icon-button" to={setlistSongPath(setId, next)} aria-label={`Next song: ${findSong(next)!.meta.title}`}>
+        <Link className="icon-button" to={setlistSongPath(setId, next)} state={{ scroll: scrolling }} aria-label={`Next song: ${findSong(next)!.meta.title}`}>
           <ChevronRight size={20} aria-hidden />
         </Link>
       ) : (
