@@ -2,13 +2,24 @@ import { describe, expect, it } from 'vitest';
 import { applyEntries, flatten, merge, sameEntries, stamp, stampUnknown, type Entries } from './sync';
 import { DEFAULT_SETTINGS, type DeviceData } from './store';
 
-const empty = (): DeviceData => ({ version: 1, songs: {}, settings: { ...DEFAULT_SETTINGS }, userSongs: {} });
+const empty = (): DeviceData => ({
+  version: 1,
+  songs: {},
+  settings: { ...DEFAULT_SETTINGS },
+  userSongs: {},
+  setlists: {},
+  log: {},
+  trainer: {},
+});
 
 const device = (): DeviceData => ({
   version: 1,
   songs: { departed: { status: 'learning', notes: 'slow', lastOpened: 5, firstSeen: 1 } },
   settings: { ...DEFAULT_SETTINGS, theme: 'dark', myChords: ['9:m'], preferred: { standard: { '0:': '0,0,0,3' } } },
   userSongs: { mine: '{title: Mine}\n' },
+  setlists: {},
+  log: {},
+  trainer: {},
 });
 
 /** One device making a change: stamp what changed. */
@@ -89,5 +100,23 @@ describe('merging two devices', () => {
     const merged = applyEntries(base, merge(start, change(start, base, after, 3)));
     expect(merged.settings.myChords).toEqual([]);
     expect(merged.settings.preferred.standard?.['0:']).toBeUndefined();
+  });
+});
+
+describe('setlists, practice log and trainer', () => {
+  it('practice time from two devices adds up instead of overwriting', () => {
+    const base = empty();
+    const start = stampUnknown({}, base, 1);
+    const phone = change(start, base, { ...base, log: { '2026-12-13|departed|phone': 300 } }, 10);
+    const computer = change(start, base, { ...base, log: { '2026-12-13|departed|pc': 600 } }, 11);
+    const merged = applyEntries(empty(), merge(phone, computer));
+    expect(Object.values(merged.log).reduce((a, b) => a + b, 0)).toBe(900);
+  });
+
+  it('setlists and trainer results sync', () => {
+    const d = { ...empty(), setlists: { gig: { name: 'Gig', songs: ['a', 'b'], created: 1 } }, trainer: { 'C+G7|5': 31 } };
+    const applied = applyEntries(empty(), stampUnknown({}, d, 1));
+    expect(applied.setlists.gig.songs).toEqual(['a', 'b']);
+    expect(applied.trainer['C+G7|5']).toBe(31);
   });
 });

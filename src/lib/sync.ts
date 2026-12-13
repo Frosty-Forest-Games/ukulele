@@ -59,6 +59,9 @@ export function flatten(data: DeviceData): Record<string, unknown> {
     const v = data.settings[s];
     if (v !== undefined) out[`set/${s}`] = v;
   }
+  for (const [id, list] of Object.entries(data.setlists)) out[`setlist/${id}`] = list;
+  for (const [key, seconds] of Object.entries(data.log)) out[`log/${key}`] = seconds;
+  for (const [key, count] of Object.entries(data.trainer)) out[`trainer/${key}`] = count;
   return out;
 }
 
@@ -123,6 +126,9 @@ export function applyEntries(data: DeviceData, entries: Entries): DeviceData {
   const preferred: DeviceData['settings']['preferred'] = {};
   const myChords: string[] = [];
   const settings: DeviceData['settings'] = { ...data.settings };
+  const setlists: DeviceData['setlists'] = {};
+  const log: DeviceData['log'] = {};
+  const trainer: DeviceData['trainer'] = {};
 
   for (const key of Object.keys(entries).sort()) {
     const { v } = entries[key];
@@ -143,7 +149,13 @@ export function applyEntries(data: DeviceData, entries: Entries): DeviceData {
       myChords.push(rest.join('/'));
     } else if (kind === 'set' && (SYNCED_SETTINGS as readonly string[]).includes(rest[0])) {
       (settings as unknown as Record<string, unknown>)[rest[0]] = v;
+    } else if (kind === 'setlist' && typeof v === 'object') {
+      setlists[rest.join('/')] = v as DeviceData['setlists'][string];
+    } else if (kind === 'log' && typeof v === 'number') {
+      log[rest.join('/')] = v;
+    } else if (kind === 'trainer' && typeof v === 'number') {
+      trainer[rest.join('/')] = v;
     }
   }
-  return { ...data, songs, userSongs, settings: { ...settings, preferred, myChords } };
+  return { ...data, songs, userSongs, settings: { ...settings, preferred, myChords }, setlists, log, trainer };
 }

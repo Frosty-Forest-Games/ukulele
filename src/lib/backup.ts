@@ -19,6 +19,7 @@ export interface BackupCounts {
   favorites: number;
   notes: number;
   myChords: number;
+  setlists: number;
 }
 
 export function makeBackup(data: DeviceData, now = new Date()): Backup {
@@ -40,6 +41,7 @@ export function countBackup(data: DeviceData): BackupCounts {
     favorites: states.filter((s) => s.favorite).length,
     notes: states.filter((s) => s.notes).length,
     myChords: data.settings.myChords.length,
+    setlists: Object.keys(data.setlists).length,
   };
 }
 
@@ -86,6 +88,7 @@ export function describeCounts(c: BackupCounts): string {
     part(c.favorites, 'favorite', 'favorites'),
     part(c.notes, 'song with notes', 'songs with notes'),
     part(c.myChords, 'chord in My chords', 'chords in My chords'),
+    part(c.setlists, 'setlist', 'setlists'),
   ].filter(Boolean);
   return parts.length ? parts.join(', ') : 'settings only';
 }

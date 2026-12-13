@@ -10,6 +10,9 @@ const data = (states: Record<string, SongState>): DeviceData => ({
   songs: states,
   settings: { ...DEFAULT_SETTINGS },
   userSongs: {},
+  setlists: {},
+  log: {},
+  trainer: {},
 });
 const NOW = 1_800_000_000_000;
 

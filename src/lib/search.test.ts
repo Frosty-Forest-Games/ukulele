@@ -14,6 +14,9 @@ const data = (songState: DeviceData['songs'] = {}): DeviceData => ({
   songs: songState,
   settings: { ...DEFAULT_SETTINGS },
   userSongs: {},
+  setlists: {},
+  log: {},
+  trainer: {},
 });
 const ids = (list: { id: string }[]) => list.map((s) => s.id);
 

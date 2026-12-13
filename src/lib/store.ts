@@ -64,12 +64,24 @@ export interface Settings {
   playStatuses: Status[];
 }
 
+/** A setlist: songs in order, to play through. */
+export interface Setlist {
+  name: string;
+  songs: string[];
+  created: number;
+}
+
 export interface DeviceData {
   version: 1;
   songs: Record<string, SongState>;
   settings: Settings;
   /** Songs added in the app (song-file text, as imported), by song id. */
   userSongs: Record<string, string>;
+  setlists: Record<string, Setlist>;
+  /** Practice time: "YYYY-MM-DD|songId|deviceId" → seconds ("_" for practice without a song). */
+  log: Record<string, number>;
+  /** Chord change trainer results: "C+G7|timestamp" → clean changes in a minute. */
+  trainer: Record<string, number>;
 }
 
 const KEY = 'ukulele-data';
@@ -109,6 +121,9 @@ export function normalize(data: Partial<DeviceData>): DeviceData {
     songs: data.songs ?? {},
     settings: { ...DEFAULT_SETTINGS, ...data.settings },
     userSongs: data.userSongs ?? {},
+    setlists: data.setlists ?? {},
+    log: data.log ?? {},
+    trainer: data.trainer ?? {},
   };
 }
 
@@ -182,6 +197,26 @@ export function deleteUserSong(id: string) {
 /** Replaces everything on this device (used when restoring a backup). */
 export function replaceDeviceData(next: Partial<DeviceData>) {
   save(normalize(next));
+}
+
+/** A random name for this device, so practice time from different devices adds up. */
+export function deviceId(): string {
+  const KEY_ID = 'ukulele-device-id';
+  try {
+    let id = localStorage.getItem(KEY_ID);
+    if (!id) {
+      id = Math.random().toString(36).slice(2, 10);
+      localStorage.setItem(KEY_ID, id);
+    }
+    return id;
+  } catch {
+    return 'here';
+  }
+}
+
+/** Changes setlists, practice log or trainer results. */
+export function updateData(change: Partial<Pick<DeviceData, 'setlists' | 'log' | 'trainer'>>) {
+  save({ ...data, ...change });
 }
 
 export function updateSettings(change: Partial<Settings>) {

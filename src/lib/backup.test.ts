@@ -10,6 +10,9 @@ const data: DeviceData = {
   },
   settings: { ...DEFAULT_SETTINGS, myChords: ['9:m'] },
   userSongs: { mine: '{title: Mine}\n{artist: Me}\n' },
+  setlists: {},
+  log: {},
+  trainer: {},
 };
 
 describe('backups', () => {
@@ -24,11 +27,11 @@ describe('backups', () => {
   });
 
   it('counts what is in it', () => {
-    expect(countBackup(data)).toEqual({ addedSongs: 1, editedSongs: 1, songsWithStatus: 1, favorites: 1, notes: 1, myChords: 1 });
+    expect(countBackup(data)).toEqual({ addedSongs: 1, editedSongs: 1, songsWithStatus: 1, favorites: 1, notes: 1, myChords: 1, setlists: 0 });
     expect(describeCounts(countBackup(data))).toBe(
       '1 added song, 1 edited song, 1 song with a status, 1 favorite, 1 song with notes, 1 chord in My chords',
     );
-    expect(describeCounts({ addedSongs: 0, editedSongs: 0, songsWithStatus: 0, favorites: 0, notes: 0, myChords: 0 })).toBe('settings only');
+    expect(describeCounts({ addedSongs: 0, editedSongs: 0, songsWithStatus: 0, favorites: 0, notes: 0, myChords: 0, setlists: 0 })).toBe('settings only');
   });
 
   it('refuses other files with a plain reason', () => {
