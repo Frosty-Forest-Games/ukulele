@@ -16,8 +16,8 @@
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
+/* Dark colours: chosen in Settings, or following the device when set to "Same as device". */
+:root[data-theme='dark'] {
     --bg: #1b1714;
     --surface: #26201c;
     --text: #f1e9e0;
@@ -30,6 +30,22 @@
     --extra-ru: #c9a3ea;
     --extra-mean: #a9c97f;
     color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+      --bg: #1b1714;
+      --surface: #26201c;
+      --text: #f1e9e0;
+      --muted: #a8998c;
+      --line: #3a312b;
+      --accent: #e57f52;
+      --accent-soft: #3d2a20;
+      --chord: #f0915f;
+      --extra-en: #7cc0e0;
+      --extra-ru: #c9a3ea;
+      --extra-mean: #a9c97f;
+      color-scheme: dark;
   }
 }
 
@@ -258,7 +274,216 @@ h2 {
   background: var(--accent);
 }
 
+/* ---------- Small shared controls ---------- */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+select,
+input[type='search'] {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  min-height: 44px;
+  padding: 0 10px;
+}
+
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.icon-button:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+
+.icon-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.icon-button.active {
+  color: var(--accent);
+}
+
+.chip-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chip-button.active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+}
+
+.segmented button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.segmented button[aria-selected='true'],
+.segmented button[aria-checked='true'] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+}
+
 /* ---------- Library ---------- */
+.search-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.search-box {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.search-box:focus-within {
+  border-color: var(--accent);
+}
+
+.search-box input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  outline: none;
+  padding: 0 4px;
+}
+
+/* Hide the browser's own clear button: we have our own. */
+.search-box input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.chip-row {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 2px 8px;
+  margin: 0 -2px 8px;
+  scrollbar-width: none;
+}
+
+.chip-row::-webkit-scrollbar {
+  display: none;
+}
+
+.chip {
+  flex-shrink: 0;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.chip[aria-selected='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.chip-count {
+  opacity: 0.7;
+  font-weight: 500;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.filters label.check {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.filters .check input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+}
+
+.empty {
+  padding: 24px 0;
+}
+
 .song-list {
   list-style: none;
   padding: 0;
@@ -268,21 +493,27 @@ h2 {
 }
 
 .song-card {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
   min-height: 64px;
-  padding: 12px 16px;
+  padding: 10px 6px 10px 16px;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 14px;
-  color: var(--text);
-  text-decoration: none;
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 
-.song-card:hover {
+.song-card:hover,
+.song-card.menu-open {
   border-color: var(--accent);
+}
+
+.song-card.menu-open {
+  z-index: 5;
 }
 
 .song-card-main {
@@ -293,13 +524,168 @@ h2 {
 
 .song-title {
   font-weight: 650;
+  color: var(--text);
+  text-decoration: none;
+}
+
+/* The title link covers the whole card, so tapping anywhere opens the song. */
+.stretched-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.artist-link {
+  position: relative;
+  z-index: 1;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.artist-link:hover {
+  color: var(--accent);
+  text-decoration: underline;
 }
 
 .song-card-side {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-shrink: 0;
+}
+
+.card-menu-button {
+  color: var(--muted);
+}
+
+.fav-icon {
+  color: var(--accent);
+}
+
+.status-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.status-learning {
+  background: #fdecc8;
+  color: #7a5300;
+}
+
+.status-learned {
+  background: #dcefd6;
+  color: #2f6420;
+}
+
+.status-archived {
+  background: var(--line);
+  color: var(--muted);
+}
+
+:root[data-theme='dark'] .status-learning {
+  background: #4a3a14;
+  color: #f5d98c;
+}
+
+:root[data-theme='dark'] .status-learned {
+  background: #23401b;
+  color: #b9e3a8;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .status-learning {
+    background: #4a3a14;
+    color: #f5d98c;
+  }
+
+  :root:not([data-theme='light']) .status-learned {
+    background: #23401b;
+    color: #b9e3a8;
+  }
+}
+
+/* On narrow phones, keep cards tidy: hide the language label and dots. */
+@media (max-width: 420px) {
+  .song-card-side .lang-badge,
+  .song-card-side .dots {
+    display: none;
+  }
+}
+
+.menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 20;
+  min-width: 220px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.18);
+}
+
+.menu.open-up {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+
+.menu hr {
+  border: none;
+  border-top: 1px solid var(--line);
+  margin: 4px 0;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu-item:hover,
+.menu-item:focus-visible {
+  background: var(--accent-soft);
+}
+
+.menu-check {
+  width: 18px;
+  display: inline-flex;
+  color: var(--accent);
+}
+
+.home-section {
+  margin-bottom: 24px;
+}
+
+.artist-bio {
+  max-width: 60ch;
+}
+
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 8px;
+}
+
+.setting .segmented {
+  margin-bottom: 0;
 }
 
 /* ---------- Song page ---------- */
@@ -308,8 +694,13 @@ h2 {
   align-items: center;
   gap: 6px;
   min-height: 44px;
-  text-decoration: none;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
   font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
 }
 
 .song-heading {
@@ -324,9 +715,157 @@ h2 {
   margin: 0 0 4px;
 }
 
-.sheet {
-  margin: 24px 0;
+.song-sub .artist-link {
   font-size: 1.05rem;
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+}
+
+.song-facts {
+  margin: 4px 0 10px;
+}
+
+.song-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.icon-button.fav {
+  color: var(--muted);
+}
+
+.icon-button.fav.on {
+  color: var(--accent);
+}
+
+.spotify-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: #1db954;
+  color: #04120a;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.spotify-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #04120a;
+}
+
+/* The toolbar stays at the top of the screen while you scroll. */
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 14px -16px 0;
+  padding: calc(6px + env(safe-area-inset-top)) 16px 6px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+.tool-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.tool-group + .tool-group {
+  padding-left: 10px;
+  border-left: 1px solid var(--line);
+}
+
+/* On phones the toolbar wraps onto two rows; no dividers at the start of a row. */
+@media (max-width: 767px) {
+  .toolbar {
+    gap: 0 6px;
+  }
+
+  .tool-group + .tool-group {
+    padding-left: 0;
+    border-left: none;
+  }
+
+  .toolbar select {
+    max-width: 150px;
+  }
+}
+
+.text-a {
+  font-weight: 700;
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.text-a.small-a {
+  font-size: 0.85rem;
+}
+
+.shift {
+  min-width: 56px;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.shift-label {
+  font-weight: 500;
+  color: var(--muted);
+  font-size: 0.85em;
+}
+
+.toolbar input[type='range'] {
+  width: 110px;
+  accent-color: var(--accent);
+}
+
+@media (min-width: 768px) {
+  .toolbar {
+    margin: 14px 0 0;
+    padding: 6px 0;
+  }
+}
+
+.scroll-hint {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 12px);
+  z-index: 9;
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.12);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+@media (min-width: 768px) {
+  .scroll-hint {
+    bottom: 20px;
+    left: calc(50% + var(--side-w) / 2);
+  }
+}
+
+.sheet-wrap {
+  margin: 20px 0 24px;
 }
 
 .sheet-section {
@@ -339,7 +878,7 @@ h2 {
 }
 
 .section-label {
-  font-size: 0.8rem;
+  font-size: 0.75em;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--muted);
@@ -373,21 +912,47 @@ h2 {
   line-height: 1.2;
 }
 
+.lyric-row {
+  display: block;
+}
+
 .chunk .lyric {
   white-space: pre;
+}
+
+/* Mid-word gap under a wide chord: a thin dash joins the word's pieces.
+   The letters get a background so the dash only shows in the gap. */
+.chunk.mid-word .lyric-row {
+  background: linear-gradient(var(--muted), var(--muted)) no-repeat left 0 top 62% / calc(100% - 0.08em) 1.5px;
+}
+
+.chunk.mid-word .lyric {
+  background: var(--bg);
+  box-shadow: 0.08em 0 0 var(--bg);
 }
 
 .chord {
   color: var(--chord);
   font-weight: 700;
-  padding-right: 0.35em;
+  font-size: 0.92em;
+  padding-right: 0.3em;
 }
 
 .chord-only {
   display: flex;
   flex-wrap: wrap;
+  align-items: baseline;
   gap: 0.6em;
   margin: 0.2em 0;
+}
+
+.view-chords-only .chord-only {
+  margin-bottom: 0.5em;
+}
+
+.times {
+  color: var(--muted);
+  font-weight: 600;
 }
 
 .extra {
@@ -411,10 +976,11 @@ h2 {
 
 .tab {
   font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  font-size: 0.9rem;
+  font-size: 0.9em;
   margin: 0;
   overflow-x: auto;
 }
+
 
 .button.ghost {
   background: transparent;

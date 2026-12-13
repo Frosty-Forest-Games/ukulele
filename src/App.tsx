@@ -1,11 +1,17 @@
-import { NavLink, Route, Routes } from 'react-router-dom';
+import { useEffect } from 'react';
+import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { BookOpen, Home, Music, Timer, Menu } from 'lucide-react';
 import HomePage from './pages/HomePage';
 import LibraryPage from './pages/LibraryPage';
 import SongPage from './pages/SongPage';
+import ArtistPage from './pages/ArtistPage';
 import ComingSoon from './pages/ComingSoon';
 import MorePage from './pages/MorePage';
 import UpdateBanner from './components/UpdateBanner';
+import ErrorBoundary from './components/ErrorBoundary';
+import { markSeen, useDeviceData } from './lib/store';
+import { useApplyTheme } from './lib/theme';
+import { songs } from './lib/library';
 
 const SECTIONS = [
   { to: '/', label: 'Home', icon: Home },
@@ -16,6 +22,19 @@ const SECTIONS = [
 ];
 
 export default function App() {
+  const { settings } = useDeviceData();
+  useApplyTheme(settings.theme);
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    markSeen(songs.map((s) => s.id));
+  }, []);
+  // Each new page starts at the top. (Braces matter: in new browsers scrollTo
+  // returns a value, and React must not receive it.)
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+
   return (
     <div className="shell">
       <nav className="nav" aria-label="Main">
@@ -24,7 +43,14 @@ export default function App() {
           <span>Ukulele</span>
         </div>
         {SECTIONS.map(({ to, label, icon: Icon }) => (
-          <NavLink key={to} to={to} end={to === '/'} className="nav-link">
+          <NavLink
+            key={to}
+            to={to}
+            end={to === '/'}
+            className={({ isActive }) =>
+              isActive || (to === '/library' && /^\/(song|artist)\//.test(pathname)) ? 'nav-link active' : 'nav-link'
+            }
+          >
             <Icon aria-hidden size={22} />
             <span>{label}</span>
           </NavLink>
@@ -32,10 +58,12 @@ export default function App() {
       </nav>
       <main className="main">
         <UpdateBanner />
+        <ErrorBoundary key={pathname}>
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/library" element={<LibraryPage />} />
           <Route path="/song/:id" element={<SongPage />} />
+          <Route path="/artist/:name" element={<ArtistPage />} />
           <Route
             path="/practice"
             element={
@@ -60,6 +88,7 @@ export default function App() {
           <Route path="/more" element={<MorePage />} />
           <Route path="*" element={<ComingSoon title="Page not found" items={[]} />} />
         </Routes>
+        </ErrorBoundary>
       </main>
     </div>
   );

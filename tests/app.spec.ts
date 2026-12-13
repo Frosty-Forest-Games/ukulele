@@ -1,4 +1,18 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+const openFirstSong = async (page: Page) => {
+  await page.goto('./#/library');
+  const title = (await page.locator('.song-card .song-title').first().textContent())!;
+  await page.locator('.song-card .song-title').first().click();
+  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+  return title;
+};
+
+test.beforeEach(async ({ page }) => {
+  // Start every check with an empty device.
+  await page.goto('./');
+  await page.evaluate(() => localStorage.clear());
+});
 
 test('every main section opens from the menu', async ({ page }) => {
   await page.goto('./');
@@ -23,11 +37,7 @@ test('menu is a bottom bar on phones and a sidebar on computers', async ({ page 
 });
 
 test('a song opens and each chord sits right above its letter', async ({ page }) => {
-  await page.goto('./#/library');
-  const first = page.locator('.song-card').first();
-  const title = (await first.locator('.song-title').textContent())!;
-  await first.click();
-  await expect(page.getByRole('heading', { name: title })).toBeVisible();
+  await openFirstSong(page);
   const chunks = page.locator('.chunk');
   const count = await chunks.count();
   expect(count).toBeGreaterThan(5);
@@ -39,15 +49,183 @@ test('a song opens and each chord sits right above its letter', async ({ page })
   }
 });
 
-test('nothing sticks out sideways on a phone', async ({ page }) => {
+test('chords stay on their letters at the biggest text size', async ({ page }) => {
+  await page.goto('./#/song/departed');
+  const bigger = page.getByRole('button', { name: 'Bigger text' });
+  while (await bigger.isEnabled()) await bigger.click();
+  const off = await page.evaluate(
+    () =>
+      [...document.querySelectorAll('.chunk')].filter(
+        (c) =>
+          Math.abs(
+            c.querySelector('.chord')!.getBoundingClientRect().left -
+              c.querySelector('.lyric')!.getBoundingClientRect().left,
+          ) > 0.5,
+      ).length,
+  );
+  expect(off).toBe(0);
+  // Text size is remembered.
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Bigger text' })).toBeDisabled();
+});
+
+test('nothing sticks out sideways', async ({ page }) => {
   await page.goto('./#/library');
-  const songLinks = await page.locator('.song-card').evaluateAll((els) => els.map((e) => e.getAttribute('href')!));
+  const songLinks = await page
+    .locator('.song-card .song-title')
+    .evaluateAll((els) => els.map((e) => e.getAttribute('href')!));
   expect(songLinks.length).toBeGreaterThan(0);
-  for (const path of ['./', './#/library', './#/more', ...songLinks.map((h) => './' + h)]) {
+  const pages = ['./', './#/library', './#/library?view=artists', './#/more', ...songLinks.map((h) => './' + h)];
+  for (const path of pages) {
     await page.goto(path);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow, path).toBeLessThanOrEqual(0);
   }
+});
+
+test('search finds songs by title, artist and lyrics', async ({ page }) => {
+  await page.goto('./#/library');
+  const search = page.getByRole('searchbox', { name: 'Search songs' });
+  await search.fill('skeleton');
+  await expect(page.locator('.song-card')).toHaveCount(1);
+  await search.fill('bridge city');
+  await expect(page.locator('.song-card .song-title')).toHaveText(['Departed']);
+  await search.fill('crimson blood'); // words from the lyrics
+  await expect(page.locator('.song-card .song-title')).toHaveText(['Departed']);
+  await search.fill('zzzz');
+  await expect(page.getByText('No songs match "zzzz".')).toBeVisible();
+  await page.getByRole('button', { name: 'Clear search' }).click();
+  await expect(page.locator('.song-card')).toHaveCount(2);
+});
+
+test('filters narrow the list', async ({ page }) => {
+  await page.goto('./#/library');
+  await page.getByRole('button', { name: /Filters/ }).click();
+  await page.getByLabel('Artist').selectOption('Sycamore Smith');
+  await expect(page.locator('.song-card .song-title')).toHaveText(['The Man With The Skeleton Arms']);
+  await expect(page.getByRole('button', { name: 'Filters (1)' })).toBeVisible();
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(page.locator('.song-card')).toHaveCount(2);
+});
+
+test('status and favourite from the ⋯ menu, remembered after reload', async ({ page }) => {
+  await page.goto('./#/library');
+  await page.getByRole('button', { name: 'Options for Departed' }).click();
+  await page.getByRole('menuitemradio', { name: 'Learning' }).click();
+  await expect(page.locator('.song-card', { hasText: 'Departed' }).locator('.status-badge')).toHaveText('Learning');
+  await page.getByRole('button', { name: 'Options for Departed' }).click();
+  await page.getByRole('menuitemcheckbox', { name: 'Add to Favorites' }).click();
+
+  await page.reload();
+  await page.getByRole('tab', { name: /Learning/ }).click();
+  await expect(page.locator('.song-card .song-title')).toHaveText(['Departed']);
+  await page.getByRole('tab', { name: /Favorites/ }).click();
+  await expect(page.locator('.song-card .song-title')).toHaveText(['Departed']);
+
+  // The Learning shelf on Home.
+  await page.getByRole('navigation').getByRole('link', { name: 'Home' }).click();
+  await expect(page.locator('.home-section', { hasText: 'Learning now' }).locator('.song-title')).toHaveText([
+    'Departed',
+  ]);
+});
+
+test('archived songs are hidden, and can be restored', async ({ page }) => {
+  await page.goto('./#/song/departed');
+  await page.getByLabel('Status').selectOption('archived');
+  await page.goto('./#/library');
+  await expect(page.locator('.song-card .song-title')).toHaveText(['The Man With The Skeleton Arms']);
+  await page.getByRole('tab', { name: /Archive/ }).click();
+  await expect(page.locator('.song-card .song-title')).toHaveText(['Departed']);
+  await page.getByRole('button', { name: 'Options for Departed' }).click();
+  await page.getByRole('menuitemradio', { name: 'Unlearned' }).click();
+  await expect(page.getByText('The archive is empty')).toBeVisible();
+});
+
+test('long-press on a song opens its menu on a phone', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'phone only');
+  await page.goto('./#/library');
+  const card = page.locator('.song-card', { hasText: 'Departed' });
+  const box = (await card.boundingBox())!;
+  const at = { clientX: box.x + 40, clientY: box.y + box.height / 2, pointerType: 'touch', isPrimary: true };
+  await card.dispatchEvent('pointerdown', at);
+  await page.waitForTimeout(700);
+  await card.dispatchEvent('pointerup', at);
+  await expect(page.getByRole('menu')).toBeVisible();
+  await expect(page).toHaveURL(/#\/library/); // the song did not open
+});
+
+test('artist pages open from the song card and the song page', async ({ page }) => {
+  await page.goto('./#/library');
+  await page.locator('.song-card', { hasText: 'Departed' }).getByRole('link', { name: 'Bridge City Sinners' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Bridge City Sinners' })).toBeVisible();
+  await expect(page.locator('.song-card .song-title')).toHaveText(['Departed']);
+  await expect(page.getByRole('link', { name: 'Search on Spotify' })).toHaveAttribute(
+    'href',
+    'https://open.spotify.com/search/Bridge%20City%20Sinners',
+  );
+
+  await page.goto('./#/song/the-man-with-the-skeleton-arms');
+  await page.getByRole('link', { name: 'Sycamore Smith' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Sycamore Smith' })).toBeVisible();
+
+  await page.goto('./#/library?view=artists');
+  await expect(page.locator('.song-card')).toHaveCount(2);
+});
+
+test('transpose changes every chord and is remembered', async ({ page }) => {
+  await page.goto('./#/song/departed');
+  const first = page.locator('.chunk .chord').first();
+  await expect(first).toHaveText('Am');
+  await page.getByRole('button', { name: 'Transpose up a half-step' }).click();
+  await expect(first).toHaveText('Bbm');
+  await expect(page.getByText('Key Bbm (from Am)')).toBeVisible();
+  await page.getByRole('button', { name: 'Transpose up a half-step' }).click();
+  await expect(first).toHaveText('Bm');
+  await expect(page.locator('.shift')).toContainText('+2');
+  await page.reload();
+  await expect(page.locator('.chunk .chord').first()).toHaveText('Bm');
+  await page.getByRole('button', { name: 'Back to the original key' }).click();
+  await expect(page.locator('.chunk .chord').first()).toHaveText('Am');
+});
+
+test('lyrics-only and chords-only views', async ({ page }) => {
+  await page.goto('./#/song/departed');
+  await page.getByLabel('View').selectOption('lyrics');
+  await expect(page.locator('.sheet .chord')).toHaveCount(0);
+  await expect(page.getByText('Waiting for that crimson blood').first()).toBeVisible();
+  await page.getByLabel('View').selectOption('chords-only');
+  await expect(page.getByText('Waiting for that crimson blood')).toHaveCount(0);
+  await expect(page.locator('.sheet .chord').first()).toBeVisible();
+});
+
+test('words split by a wide chord are joined with a dash', async ({ page }) => {
+  await page.goto('./#/song/departed');
+  expect(await page.locator('.chunk.mid-word').count()).toBeGreaterThan(0);
+});
+
+test('auto-scroll moves the page; tapping the song pauses it', async ({ page }) => {
+  await page.goto('./#/song/departed');
+  await page.getByRole('button', { name: 'Scroll', exact: true }).click();
+  await page.getByLabel('Scroll speed').fill('20');
+  await page.waitForTimeout(800);
+  const y1 = await page.evaluate(() => window.scrollY);
+  expect(y1).toBeGreaterThan(0);
+  // Tap the song (the page is moving, so tap at once rather than wait for it to settle).
+  await page.locator('.sheet-wrap').dispatchEvent('click');
+  await expect(page.getByText('Paused. Tap the song to continue.')).toBeVisible();
+  const y2 = await page.evaluate(() => window.scrollY);
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => window.scrollY)).toBe(y2);
+});
+
+test('dark mode can be switched on and is remembered', async ({ page }) => {
+  await page.goto('./#/more');
+  await page.getByRole('radio', { name: 'Dark' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  expect(bg).toBe('rgb(27, 23, 20)');
 });
 
 test('works offline after the first visit', async ({ page, context }) => {
@@ -57,7 +235,7 @@ test('works offline after the first visit', async ({ page, context }) => {
   await context.setOffline(true);
   await page.goto('./#/library');
   await page.reload();
-  await page.locator('.song-card').first().click();
+  await openFirstSong(page);
   await expect(page.locator('.chunk').first()).toBeVisible();
   await context.setOffline(false);
 });

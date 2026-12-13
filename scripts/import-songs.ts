@@ -31,8 +31,12 @@ for (const file of readdirSync(inDir).filter((f) => f.endsWith('.txt')).sort()) 
     console.log(`skip     ${file} (songs/${id}.cho already exists; use --force to replace)`);
     continue;
   }
-  let result = convertChordSheet(readFileSync(join(inDir, file), 'utf8'));
-  if (!result.title) result = convertChordSheet(readFileSync(join(inDir, file), 'utf8'), { title: titleFromFile(file) });
+  // Keep the original "added" date when converting a song again.
+  const previous = existsSync(target) ? readFileSync(target, 'utf8').match(/^\{added:\s*([^}]+)\}/m)?.[1] : undefined;
+  const added = previous ?? new Date().toISOString().slice(0, 10);
+  const source = readFileSync(join(inDir, file), 'utf8');
+  let result = convertChordSheet(source, { added });
+  if (!result.title) result = convertChordSheet(source, { title: titleFromFile(file), added });
   writeFileSync(target, result.text);
   console.log(`made     songs/${id}.cho  "${result.title}" by ${result.artist || 'Unknown artist'}`);
   for (const w of result.warnings) console.log(`         ! ${w}`);

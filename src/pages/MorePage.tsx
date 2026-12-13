@@ -1,11 +1,47 @@
 import { useOfflineReady } from '../lib/offline';
+import { DEFAULT_SETTINGS, updateSettings, useDeviceData, type Theme } from '../lib/store';
+
+const THEMES: { value: Theme; label: string }[] = [
+  { value: 'system', label: 'Same as device' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+];
 
 export default function MorePage() {
   const offlineReady = useOfflineReady();
+  const { settings } = useDeviceData();
 
   return (
     <div className="page">
       <h1>More</h1>
+      <div className="card">
+        <h2>Settings</h2>
+        <div className="setting">
+          <span id="theme-label">Theme</span>
+          <div className="segmented" role="radiogroup" aria-labelledby="theme-label">
+            {THEMES.map((t) => (
+              <button
+                key={t.value}
+                role="radio"
+                aria-checked={settings.theme === t.value}
+                onClick={() => updateSettings({ theme: t.value })}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="setting">
+          <span>Song text size: {Math.round((settings.textSize / DEFAULT_SETTINGS.textSize) * 100)}%</span>
+          <button
+            className="button ghost"
+            disabled={settings.textSize === DEFAULT_SETTINGS.textSize}
+            onClick={() => updateSettings({ textSize: DEFAULT_SETTINGS.textSize })}
+          >
+            Reset
+          </button>
+        </div>
+      </div>
       <div className="card">
         <h2>Offline use</h2>
         <p>
@@ -28,7 +64,10 @@ export default function MorePage() {
             <span className="phase-badge">Phase 7</span> Setlists
           </li>
           <li>
-            <span className="phase-badge">Phase 2+</span> Settings (theme, tuning, left-handed, pronunciation)
+            <span className="phase-badge">Phase 3</span> Tuning and left-handed settings
+          </li>
+          <li>
+            <span className="phase-badge">Phase 5</span> Pronunciation defaults
           </li>
         </ul>
       </div>

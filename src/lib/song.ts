@@ -55,6 +55,8 @@ export interface SongMeta {
   spotify?: string;
   youtube?: string;
   capo?: number;
+  /** Date the song was added (YYYY-MM-DD). */
+  added?: string;
   /** Any {name: value} lines the app does not know yet, kept as-is. */
   other: Record<string, string>;
 }
@@ -268,6 +270,9 @@ function setMeta(meta: SongMeta, name: string, value: string) {
       break;
     case 'youtube':
       meta.youtube = value;
+      break;
+    case 'added':
+      meta.added = value;
       break;
     case 'capo': {
       const n = parseInt(value, 10);

@@ -1,8 +1,9 @@
-import { LANGUAGE_NAMES } from '../lib/library';
+import { languageName } from '../lib/library';
+import type { Status } from '../lib/store';
 
 export function LanguageBadge({ code }: { code: string }) {
   return (
-    <span className="lang-badge" title={LANGUAGE_NAMES[code] ?? code}>
+    <span className="lang-badge" title={languageName(code)}>
       {code.toUpperCase()}
     </span>
   );
@@ -17,4 +18,17 @@ export function DifficultyDots({ level }: { level?: number }) {
       ))}
     </span>
   );
+}
+
+const STATUS_LABEL: Record<Status, string> = {
+  unlearned: 'Unlearned',
+  learning: 'Learning',
+  learned: 'Learned',
+  archived: 'Archived',
+};
+
+/** Shows Learning / Learned / Archived. Unlearned is the normal state, so it shows nothing. */
+export function StatusBadge({ status }: { status: Status }) {
+  if (status === 'unlearned') return null;
+  return <span className={`status-badge status-${status}`}>{STATUS_LABEL[status]}</span>;
 }

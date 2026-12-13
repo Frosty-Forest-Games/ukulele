@@ -26,6 +26,8 @@ export interface ImportOptions {
   title?: string;
   artist?: string;
   language?: string;
+  /** Date added, YYYY-MM-DD. */
+  added?: string;
 }
 
 export function isChordToken(token: string): boolean {
@@ -211,6 +213,7 @@ export function convertChordSheet(source: string, options: ImportOptions = {}): 
     `{artist: ${artist || 'Unknown artist'}}`,
     `{language: ${options.language ?? 'en'}}`,
   ];
+  if (options.added) header.push(`{added: ${options.added}}`);
   if (capo !== undefined) header.push(`{capo: ${capo}}`);
 
   return { text: [...header, '', ...body, ''].join('\n'), title, artist, warnings };

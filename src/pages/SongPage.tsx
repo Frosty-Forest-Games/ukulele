@@ -1,13 +1,76 @@
-import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
-import { findSong } from '../lib/library';
-import type { Line } from '../lib/song';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import {
+  ArrowLeft,
+  Heart,
+  Minus,
+  Moon,
+  Pause,
+  Play,
+  Plus,
+  RotateCcw,
+  ScrollText,
+  Sun,
+  X,
+} from 'lucide-react';
+import { artistPath, findSong } from '../lib/library';
+import { formatShift, nextShift, transposer } from '../lib/chords';
+import {
+  DEFAULT_SCROLL_SPEED,
+  STATUSES,
+  statusOf,
+  updateSettings,
+  updateSong,
+  useDeviceData,
+  type Status,
+  type ViewMode,
+} from '../lib/store';
+import { useAutoScroll } from '../lib/useAutoScroll';
+import { useIsDark } from '../lib/theme';
 import { DifficultyDots, LanguageBadge } from '../components/SongBits';
+import SongSheet from '../components/SongSheet';
+import SpotifyButton from '../components/SpotifyButton';
+
+const TEXT_MIN = 0.8;
+const TEXT_MAX = 2.2;
+const TEXT_STEP = 0.1;
+
+const VIEWS: { value: ViewMode; label: string }[] = [
+  { value: 'chords', label: 'Chords + lyrics' },
+  { value: 'lyrics', label: 'Lyrics only' },
+  { value: 'chords-only', label: 'Chords only' },
+];
 
 export default function SongPage() {
   const { id = '' } = useParams();
   const song = findSong(id);
-  if (!song) {
+  const data = useDeviceData();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const state = data.songs[id];
+  const settings = data.settings;
+  const isDark = useIsDark(settings.theme);
+
+  const steps = state?.transpose ?? 0;
+  const view = state?.view ?? 'chords';
+  const speed = state?.scrollSpeed ?? DEFAULT_SCROLL_SPEED;
+  const [scrollMode, setScrollMode] = useState(false);
+  const [playing, setPlaying] = useState(false);
+
+  useEffect(() => {
+    if (song) updateSong(song.id, { lastOpened: Date.now() });
+    setScrollMode(false);
+    setPlaying(false);
+  }, [song]);
+
+  const t = useMemo(
+    () => (song ? transposer(song.meta.key, song.chords, steps) : null),
+    [song, steps],
+  );
+  const stop = useCallback(() => setPlaying(false), []);
+  useAutoScroll(playing, speed, stop);
+
+  if (!song || !t) {
     return (
       <div className="page">
         <h1>Song not found</h1>
@@ -15,97 +78,200 @@ export default function SongPage() {
       </div>
     );
   }
+
   const m = song.meta;
+  const textSize = settings.textSize;
+  const setText = (v: number) =>
+    updateSettings({ textSize: Math.round(Math.min(TEXT_MAX, Math.max(TEXT_MIN, v)) * 10) / 10 });
+  const setSteps = (v: number) => updateSong(song.id, { transpose: v });
+
+  const keyText = t.key
+    ? steps && t.originalKey
+      ? `Key ${t.key} (from ${t.originalKey})`
+      : `Key ${t.key}${t.keyIsGuess ? ' (guessed)' : ''}`
+    : undefined;
   const facts = [
-    m.key && `Key ${m.key}`,
+    keyText,
+    m.capo && `Capo ${m.capo}`,
     m.tempo && `${m.tempo} BPM`,
     m.time,
-    m.capo && `Capo ${m.capo}`,
     m.strum && `Strum ${m.strum}`,
   ].filter(Boolean);
 
   return (
-    <div className="page">
-      <Link to="/library" className="back-link">
-        <ArrowLeft size={18} aria-hidden /> Library
-      </Link>
-      <h1 className="song-heading">{m.title}</h1>
-      <p className="song-sub">
-        <span>{m.artist}</span> <LanguageBadge code={m.language} /> <DifficultyDots level={m.difficulty} />
-      </p>
-      {facts.length > 0 && <p className="muted">{facts.join(' · ')}</p>}
+    <div className="page song-page">
+      <button
+        className="back-link"
+        onClick={() => (location.key !== 'default' ? navigate(-1) : navigate('/library'))}
+      >
+        <ArrowLeft size={18} aria-hidden /> Back
+      </button>
 
-      <div className="sheet">
-        {song.sections.map((section, i) => (
-          <section key={i} className={`sheet-section kind-${section.kind}`}>
-            {section.label && <h2 className="section-label">{section.label}</h2>}
-            {section.kind === 'tab' ? (
-              <pre className="tab">{section.lines.map((l) => (l.kind === 'tab' ? l.text : '')).join('\n')}</pre>
-            ) : (
-              section.lines.map((line, j) => <SheetLine key={j} line={line} />)
-            )}
-          </section>
-        ))}
+      <header className="song-header">
+        <h1 className="song-heading">{m.title}</h1>
+        <p className="song-sub">
+          <Link to={artistPath(m.artist)} className="artist-link">
+            {m.artist}
+          </Link>
+          <LanguageBadge code={m.language} />
+          <DifficultyDots level={m.difficulty} />
+        </p>
+        {facts.length > 0 && (
+          <p className="muted song-facts" title={t.keyIsGuess ? 'Guessed from the first chord' : undefined}>
+            {facts.join(' · ')}
+          </p>
+        )}
+        <div className="song-actions">
+          <label className="status-select">
+            <span className="visually-hidden">Status</span>
+            <select
+              value={statusOf(state)}
+              onChange={(e) => updateSong(song.id, { status: e.target.value as Status })}
+              aria-label="Status"
+            >
+              {STATUSES.map((s) => (
+                <option key={s.value} value={s.value}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            className={state?.favorite ? 'icon-button fav on' : 'icon-button fav'}
+            aria-pressed={!!state?.favorite}
+            aria-label={state?.favorite ? 'Remove from Favorites' : 'Add to Favorites'}
+            onClick={() => updateSong(song.id, { favorite: !state?.favorite })}
+          >
+            <Heart size={22} aria-hidden fill={state?.favorite ? 'currentColor' : 'none'} />
+          </button>
+          <SpotifyButton url={m.spotify} search={`${m.title} ${m.artist}`} />
+          {m.youtube && (
+            <a className="chip-button" href={m.youtube} target="_blank" rel="noopener noreferrer">
+              YouTube
+            </a>
+          )}
+        </div>
+      </header>
+
+      <div className="toolbar" role="toolbar" aria-label="Song tools">
+        <div className="tool-group" aria-label="Text size">
+          <button
+            className="icon-button"
+            aria-label="Smaller text"
+            disabled={textSize <= TEXT_MIN}
+            onClick={() => setText(textSize - TEXT_STEP)}
+          >
+            <span className="text-a small-a">A</span>
+          </button>
+          <button
+            className="icon-button"
+            aria-label="Bigger text"
+            disabled={textSize >= TEXT_MAX}
+            onClick={() => setText(textSize + TEXT_STEP)}
+          >
+            <span className="text-a">A</span>
+          </button>
+        </div>
+
+        <div className="tool-group" aria-label="Transpose">
+          <button className="icon-button" aria-label="Transpose down a half-step" onClick={() => setSteps(nextShift(steps, -1))}>
+            <Minus size={18} aria-hidden />
+          </button>
+          <span className="shift" aria-live="polite" title="Transpose (half-steps)">
+            <span className="shift-label">Key</span> {formatShift(steps)}
+          </span>
+          <button className="icon-button" aria-label="Transpose up a half-step" onClick={() => setSteps(nextShift(steps, 1))}>
+            <Plus size={18} aria-hidden />
+          </button>
+          {steps !== 0 && (
+            <button className="icon-button" aria-label="Back to the original key" onClick={() => setSteps(0)}>
+              <RotateCcw size={18} aria-hidden />
+            </button>
+          )}
+        </div>
+
+        <div className="tool-group">
+          <select
+            aria-label="View"
+            value={view}
+            onChange={(e) => updateSong(song.id, { view: e.target.value as ViewMode })}
+          >
+            {VIEWS.map((v) => (
+              <option key={v.value} value={v.value}>
+                {v.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="tool-group" aria-label="Auto-scroll">
+          {scrollMode ? (
+            <>
+              <button
+                className="icon-button active"
+                aria-label={playing ? 'Pause scrolling' : 'Resume scrolling'}
+                onClick={() => setPlaying(!playing)}
+              >
+                {playing ? <Pause size={18} aria-hidden /> : <Play size={18} aria-hidden />}
+              </button>
+              <input
+                type="range"
+                min={1}
+                max={20}
+                value={speed}
+                aria-label="Scroll speed"
+                onChange={(e) => updateSong(song.id, { scrollSpeed: Number(e.target.value) })}
+              />
+              <button
+                className="icon-button"
+                aria-label="Turn off auto-scroll"
+                onClick={() => {
+                  setPlaying(false);
+                  setScrollMode(false);
+                }}
+              >
+                <X size={18} aria-hidden />
+              </button>
+            </>
+          ) : (
+            <button
+              className="chip-button"
+              onClick={() => {
+                setScrollMode(true);
+                setPlaying(true);
+              }}
+            >
+              <ScrollText size={18} aria-hidden /> Scroll
+            </button>
+          )}
+        </div>
+
+        <div className="tool-group">
+          <button
+            className="icon-button"
+            aria-label={isDark ? 'Light theme' : 'Dark theme'}
+            onClick={() => updateSettings({ theme: isDark ? 'light' : 'dark' })}
+          >
+            {isDark ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />}
+          </button>
+        </div>
       </div>
-      <p className="muted small">
-        This is a simple preview that proves the song files are read correctly. The full song page
-        (transpose, text size, auto-scroll and more) comes in Phase 2.
-      </p>
+
+      <div
+        className="sheet-wrap"
+        style={{ fontSize: `${textSize}rem` }}
+        onClick={() => {
+          // While auto-scroll is on, tapping the song pauses or resumes it.
+          if (scrollMode) setPlaying((p) => !p);
+        }}
+      >
+        <SongSheet song={song} view={view} chord={t.chord} />
+      </div>
+      {scrollMode && (
+        <p className="scroll-hint muted small" aria-live="polite">
+          {playing ? 'Tap the song to pause.' : 'Paused. Tap the song to continue.'}
+        </p>
+      )}
     </div>
   );
-}
-
-function SheetLine({ line }: { line: Line }) {
-  switch (line.kind) {
-    case 'comment':
-      return <p className="sheet-comment">{line.text}</p>;
-    case 'chords':
-      return (
-        <p className="chord-only">
-          {line.chords.map((c, i) => (
-            <span key={i} className="chord">
-              {c}
-            </span>
-          ))}
-        </p>
-      );
-    case 'tab':
-      return <pre className="tab">{line.text}</pre>;
-    case 'lyric': {
-      const hasChords = line.chunks.some((c) => c.chord);
-      const extras = [
-        ['en', line.extras.en],
-        ['ru', line.extras.ru],
-        ['mean-en', line.extras.meanEn],
-        ['mean-ru', line.extras.meanRu],
-      ].filter(([, v]) => v) as [string, string][];
-      return (
-        <div className="lyric-block">
-          <div className={hasChords ? 'lyric-line with-chords' : 'lyric-line'}>
-            {line.chunks.map((chunk, k) => {
-              if (!chunk.chord) return <span key={k}>{chunk.text}</span>;
-              // The chord and the first word after it form one unit, so the chord
-              // always stays above that letter, at any text size. The rest of the
-              // text is normal text that can wrap onto the next line.
-              const split = chunk.text.match(/^(\S*\s?)([\s\S]*)$/)!;
-              return (
-                <span key={k}>
-                  <span className="chunk">
-                    <span className="chord">{chunk.chord}</span>
-                    <span className="lyric">{split[1] || '\u00a0'}</span>
-                  </span>
-                  {split[2]}
-                </span>
-              );
-            })}
-          </div>
-          {extras.map(([kind, text]) => (
-            <div key={kind} className={`extra extra-${kind}`}>
-              {text}
-            </div>
-          ))}
-        </div>
-      );
-    }
-  }
 }

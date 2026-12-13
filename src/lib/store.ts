@@ -1,0 +1,114 @@
+// The owner's personal data, saved on this device (browser storage):
+// song statuses, favourites, transpose, scroll speed, view mode and settings.
+import { useSyncExternalStore } from 'react';
+
+export type Status = 'unlearned' | 'learning' | 'learned' | 'archived';
+export type ViewMode = 'chords' | 'lyrics' | 'chords-only';
+export type Theme = 'system' | 'light' | 'dark';
+
+export const STATUSES: { value: Status; label: string }[] = [
+  { value: 'unlearned', label: 'Unlearned' },
+  { value: 'learning', label: 'Learning' },
+  { value: 'learned', label: 'Learned' },
+  { value: 'archived', label: 'Archived' },
+];
+
+export interface SongState {
+  status?: Status;
+  favorite?: boolean;
+  lastOpened?: number;
+  firstSeen?: number;
+  transpose?: number;
+  scrollSpeed?: number;
+  view?: ViewMode;
+}
+
+export interface Settings {
+  theme: Theme;
+  textSize: number;
+}
+
+export interface DeviceData {
+  version: 1;
+  songs: Record<string, SongState>;
+  settings: Settings;
+}
+
+const KEY = 'ukulele-data';
+export const DEFAULT_SETTINGS: Settings = { theme: 'system', textSize: 1.05 };
+export const DEFAULT_SCROLL_SPEED = 5;
+
+function load(): DeviceData {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const data = JSON.parse(raw) as Partial<DeviceData>;
+      return {
+        version: 1,
+        songs: data.songs ?? {},
+        settings: { ...DEFAULT_SETTINGS, ...data.settings },
+      };
+    }
+  } catch {
+    // Unreadable data: start fresh rather than crash.
+  }
+  return { version: 1, songs: {}, settings: { ...DEFAULT_SETTINGS } };
+}
+
+let data: DeviceData = load();
+const listeners = new Set<() => void>();
+
+function save(next: DeviceData) {
+  data = next;
+  try {
+    localStorage.setItem(KEY, JSON.stringify(data));
+  } catch {
+    // Storage full or blocked (e.g. private browsing): keep working in memory.
+  }
+  listeners.forEach((l) => l());
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+// Another tab or window changed the data: pick it up.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e.key === KEY) {
+      data = load();
+      listeners.forEach((l) => l());
+    }
+  });
+}
+
+export function useDeviceData(): DeviceData {
+  return useSyncExternalStore(subscribe, () => data);
+}
+
+export function getDeviceData(): DeviceData {
+  return data;
+}
+
+export function updateSong(id: string, change: Partial<SongState>) {
+  save({ ...data, songs: { ...data.songs, [id]: { ...data.songs[id], ...change } } });
+}
+
+export function updateSettings(change: Partial<Settings>) {
+  save({ ...data, settings: { ...data.settings, ...change } });
+}
+
+export function statusOf(state: SongState | undefined): Status {
+  return state?.status ?? 'unlearned';
+}
+
+/** Notes the first time this device sees each song (used for "recently added"). */
+export function markSeen(ids: string[]) {
+  const missing = ids.filter((id) => !data.songs[id]?.firstSeen);
+  if (!missing.length) return;
+  const now = Date.now();
+  const songs = { ...data.songs };
+  for (const id of missing) songs[id] = { ...songs[id], firstSeen: now };
+  save({ ...data, songs });
+}
