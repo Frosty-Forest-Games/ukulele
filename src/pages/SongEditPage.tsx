@@ -1,5 +1,6 @@
 // The song editor: move, add, change and delete chords, copy chords between
 // verses, and change the song's details. Changes are kept on this device.
+import { askConfirm } from '../lib/dialog';
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Link, useBlocker, useNavigate, useParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Download, Plus, Redo2, RotateCcw, Trash2, Undo2, X } from 'lucide-react';
@@ -167,8 +168,7 @@ function Editor({ id, start }: { id: string; start: ESong }) {
     }
     if (asking.current) return; // already asked about this one
     asking.current = true;
-    if (window.confirm(LEAVE_WARNING)) blocker.proceed();
-    else blocker.reset();
+    void askConfirm(LEAVE_WARNING, 'Leave', true).then((yes) => (yes ? blocker.proceed?.() : blocker.reset?.()));
   }, [blocker]);
   useEffect(() => {
     if (!dirty) return;
@@ -191,8 +191,8 @@ function Editor({ id, start }: { id: string; start: ESong }) {
     navigate(`/song/${encodeURIComponent(id)}`, { replace: true });
   };
 
-  const leave = () => {
-    if (dirty && !window.confirm(LEAVE_WARNING)) return;
+  const leave = async () => {
+    if (dirty && !(await askConfirm(LEAVE_WARNING, 'Leave', true))) return;
     leavingOnPurpose.current = true;
     navigate(`/song/${encodeURIComponent(id)}`, { replace: true });
   };
@@ -265,8 +265,9 @@ function Editor({ id, start }: { id: string; start: ESong }) {
                 onSelect={setSelected}
                 onAddAt={(l, pos) => setPicker({ mode: 'add', s, l, pos })}
                 onMove={(l, chordId, pos) => apply(moveChord(es, s, l, chordId, pos))}
-                onCopyFrom={(from) => {
-                  if (hasLyricChords(sec) && !window.confirm(`Replace the chords in ${sectionName(sec, s)}?`)) return;
+                onCopyFrom={async (from) => {
+                  if (hasLyricChords(sec) && !(await askConfirm(`Replace the chords in ${sectionName(sec, s)}?`, 'Replace')))
+                    return;
                   apply(copyChords(es, from, s));
                   setSelected(null);
                 }}
@@ -288,8 +289,13 @@ function Editor({ id, start }: { id: string; start: ESong }) {
           {!userSong && isEdited(id, data) && (
             <button
               className="chip-button"
-              onClick={() => {
-                if (!window.confirm('Go back to the song as it was first added? Your chord and detail changes are removed.')) return;
+              onClick={async () => {
+                const yes = await askConfirm(
+                  'Go back to the song as it was first added? Your chord and detail changes are removed.',
+                  'Restore original',
+                  true,
+                );
+                if (!yes) return;
                 updateSong(id, { edited: undefined });
                 leavingOnPurpose.current = true;
                 navigate(`/song/${encodeURIComponent(id)}`, { replace: true });
@@ -301,8 +307,8 @@ function Editor({ id, start }: { id: string; start: ESong }) {
           {userSong && (
             <button
               className="chip-button danger"
-              onClick={() => {
-                if (!window.confirm(`Delete "${es.meta.title}" from this device? This can't be undone.`)) return;
+              onClick={async () => {
+                if (!(await askConfirm(`Delete "${es.meta.title}"? This can't be undone.`, 'Delete', true))) return;
                 leavingOnPurpose.current = true;
                 deleteUserSong(id);
                 navigate('/library', { replace: true });

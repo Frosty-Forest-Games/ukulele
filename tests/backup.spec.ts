@@ -1,3 +1,4 @@
+import { answer } from './dialog';
 import { expect, test } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
@@ -30,11 +31,8 @@ test('save a backup, clear the device, restore it', async ({ page }, info) => {
   await page.reload();
   await expect(page.getByTestId('backup-summary')).toContainText('settings only');
 
-  page.once('dialog', (d) => {
-    expect(d.message()).toContain('1 added song, 1 favorite, 1 song with notes');
-    void d.accept();
-  });
   await page.getByLabel('Backup file').setInputFiles(path);
+  await answer(page, true, undefined, '1 added song, 1 favorite, 1 song with notes');
   await expect(page.getByRole('status')).toContainText('Backup restored');
   await expect(page.getByTestId('backup-summary')).toContainText('1 added song, 1 favorite, 1 song with notes');
 

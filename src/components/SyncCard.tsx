@@ -1,3 +1,4 @@
+import { askConfirm } from '../lib/dialog';
 import { useState } from 'react';
 import { Check, Cloud, CloudOff, Copy, RefreshCw } from 'lucide-react';
 import { connect, disconnect, readSetupCode, setupCode, syncNow, useSyncStatus } from '../lib/syncClient';
@@ -133,8 +134,8 @@ export default function SyncCard() {
         </button>
         <button
           className="chip-button"
-          onClick={() => {
-            if (window.confirm('Stop syncing on this device? Everything stays on this device.')) disconnect();
+          onClick={async () => {
+            if (await askConfirm('Stop syncing on this device? Everything stays on this device.', 'Stop syncing')) disconnect();
           }}
         >
           Disconnect

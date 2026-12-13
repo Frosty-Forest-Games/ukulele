@@ -1,3 +1,4 @@
+import { answer } from './dialog';
 import { expect, test, type Page } from '@playwright/test';
 
 // Checks for the song editor, on the "Departed" song.
@@ -89,8 +90,8 @@ test('copy chords from one verse to another', async ({ page }) => {
   const verse2 = page.locator('.edit-section').nth(1);
   await verse2.locator('.ed-line').nth(1).getByRole('button', { name: 'Chord F7' }).click();
   await page.getByRole('button', { name: 'Delete chord' }).click();
-  page.once('dialog', (d) => d.accept());
   await page.getByRole('combobox', { name: 'Copy chords into Verse 2' }).selectOption({ label: 'Verse 1' });
+  await answer(page, true);
   await page.getByRole('button', { name: 'Save' }).click();
   // "In no [F7]flat" → "On no [F7]fine": same word, same letter.
   expect(await saved(page)).toContain('On no [F7]fine brand fancy clothes');
@@ -132,8 +133,8 @@ test('change song details, then restore the original', async ({ page }) => {
   await expect(page.getByText('Departed (my version)')).toBeVisible();
 
   await page.goto('./#/song/departed/edit');
-  page.once('dialog', (d) => d.accept());
   await page.getByRole('button', { name: 'Restore original' }).click();
+  await answer(page, true);
   await expect(page.getByRole('heading', { level: 1, name: 'Departed' })).toBeVisible();
   expect(await saved(page)).toBeUndefined();
   await expect(page.getByText('Edited on this device')).toHaveCount(0);
@@ -144,14 +145,16 @@ test('leaving with unsaved changes asks first', async ({ page }) => {
   await flatLine(page).getByRole('button', { name: 'Chord F7' }).click();
   await page.getByRole('button', { name: 'Delete chord' }).click();
 
-  const answer = (yes: boolean) => page.waitForEvent('dialog').then((d) => (yes ? d.accept() : d.dismiss()));
-  await Promise.all([answer(false), page.getByRole('button', { name: 'Cancel' }).click()]);
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await answer(page, false);
   await expect(page.getByRole('heading', { name: 'Edit: Departed' })).toBeVisible();
 
-  await Promise.all([answer(false), page.getByRole('navigation').getByRole('link', { name: 'Library' }).click()]);
+  await page.getByRole('navigation').getByRole('link', { name: 'Library' }).click();
+  await answer(page, false);
   await expect(page.getByRole('heading', { name: 'Edit: Departed' })).toBeVisible();
 
-  await Promise.all([answer(true), page.getByRole('button', { name: 'Cancel' }).click()]);
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await answer(page, true);
   await expect(page.getByRole('heading', { level: 1, name: 'Departed' })).toBeVisible();
   expect(await saved(page)).toBeUndefined();
 });
@@ -161,18 +164,13 @@ test('the Back button and swipe-back ask before losing changes', async ({ page }
   await flatLine(page).getByRole('button', { name: 'Chord F7' }).click();
   await page.getByRole('button', { name: 'Delete chord' }).click();
 
-  let asked = 0;
-  page.once('dialog', (d) => {
-    asked++;
-    void d.dismiss();
-  });
   await page.evaluate(() => history.back());
-  await expect.poll(() => asked).toBe(1);
+  await answer(page, false);
   await expect(page.getByRole('heading', { name: 'Edit: Departed' })).toBeVisible();
   await expect(flatLine(page).getByRole('button', { name: 'Chord F7' })).toHaveCount(0); // change still there
 
-  page.once('dialog', (d) => d.accept());
   await page.evaluate(() => history.back());
+  await answer(page, true);
   await expect(page.getByRole('heading', { level: 1, name: 'Departed' })).toBeVisible();
 });
 
@@ -191,6 +189,7 @@ test('no question when nothing changed, or after saving', async ({ page }) => {
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Departed' })).toBeVisible();
   expect(asked).toBe(0);
+  await expect(page.locator('.dialog')).toHaveCount(0);
 });
 
 test('the editor shows the original key even when the song is transposed', async ({ page }) => {

@@ -1,3 +1,4 @@
+import { answer } from './dialog';
 import { expect, test } from '@playwright/test';
 
 test('make a setlist, add, reorder, and play it through', async ({ page }) => {
@@ -37,8 +38,8 @@ test('make a setlist, add, reorder, and play it through', async ({ page }) => {
   await page.getByLabel('Setlist name').fill('Gig');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Gig' })).toBeVisible();
-  page.once('dialog', (d) => d.accept());
   await page.getByRole('button', { name: 'Delete setlist' }).click();
+  await answer(page, true);
   await expect(page.getByText('No setlists yet.')).toBeVisible();
 });
 
@@ -48,8 +49,8 @@ test('add a song to a setlist from the song page and the library', async ({ page
   await page.goto('./#/song/departed');
   await page.reload();
   await page.getByRole('button', { name: 'Setlist', exact: true }).click();
-  page.once('dialog', (d) => d.accept('Campfire'));
   await page.getByRole('menuitem', { name: 'New setlist…' }).click();
+  await answer(page, true, 'Campfire');
   await page.getByRole('button', { name: 'Setlist', exact: true }).click();
   await expect(page.getByRole('menuitemcheckbox', { name: 'Campfire' })).toHaveAttribute('aria-checked', 'true');
   await page.keyboard.press('Escape');

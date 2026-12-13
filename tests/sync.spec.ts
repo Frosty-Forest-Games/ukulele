@@ -1,3 +1,4 @@
+import { answer } from './dialog';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 
 // A pretend GitHub that keeps one repository's data.json in memory.
@@ -99,8 +100,8 @@ test('two devices stay in sync', async ({ browser }, info) => {
 
   // Device 1 deletes the song; it disappears on device 2 too.
   await phone.goto('./#/song/my-song/edit');
-  phone.once('dialog', (d) => d.accept());
   await phone.getByRole('button', { name: 'Delete song' }).click();
+  await answer(phone, true);
   await expect.poll(() => server.file ?? '', { timeout: 8000 }).toMatch(/"user\/my-song": \{\s*"v": null/);
   await syncNow(computer);
   await computer.goto('./#/library');

@@ -1,3 +1,4 @@
+import DialogHost from './components/DialogHost';
 import { useEffect } from 'react';
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { BookOpen, Home, Music, Timer, Menu } from 'lucide-react';
@@ -71,6 +72,7 @@ export default function App() {
       </nav>
       <main className="main">
         <UpdateBanner />
+        <DialogHost />
         {sync.state === 'error' && pathname !== '/more' && (
           <p className="sync-banner" role="alert">
             Sync stopped: {sync.message} <Link to="/more">Open sync settings</Link>

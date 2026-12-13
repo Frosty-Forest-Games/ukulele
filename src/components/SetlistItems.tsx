@@ -1,3 +1,4 @@
+import { askName } from '../lib/dialog';
 import { Check, Plus } from 'lucide-react';
 import { addToSetlist, createSetlist, removeFromSetlist, sortedSetlists } from '../lib/setlists';
 import { useDeviceData } from '../lib/store';
@@ -30,10 +31,10 @@ export default function SetlistItems({ songId, onDone }: { songId: string; onDon
       <button
         role="menuitem"
         className="menu-item"
-        onClick={() => {
-          const name = window.prompt('Name for the new setlist:', '');
-          if (name !== null) createSetlist(name, [songId]);
+        onClick={async () => {
           onDone();
+          const name = await askName('Name for the new setlist', 'Create', '', 'e.g. Friday jam');
+          if (name !== null) createSetlist(name, [songId]);
         }}
       >
         <span className="menu-check">

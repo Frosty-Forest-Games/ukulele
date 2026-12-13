@@ -1,3 +1,4 @@
+import { askConfirm } from '../lib/dialog';
 import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowDown, ArrowLeft, ArrowUp, GripVertical, Pencil, Play, Plus, Printer, Trash2, X } from 'lucide-react';
@@ -134,8 +135,8 @@ export default function SetlistPage() {
         )}
         <button
           className="chip-button"
-          onClick={() => {
-            if (window.confirm(`Delete the setlist "${list.name}"? The songs stay in your library.`)) {
+          onClick={async () => {
+            if (await askConfirm(`Delete the setlist "${list.name}"? The songs stay in your library.`, 'Delete', true)) {
               deleteSetlist(id);
               navigate('/setlists');
             }

@@ -1,3 +1,4 @@
+import { askConfirm } from '../lib/dialog';
 import { useRef, useState } from 'react';
 import { Download, Upload } from 'lucide-react';
 import { backupFileName, countBackup, describeCounts, makeBackup, readBackup } from '../lib/backup';
@@ -50,8 +51,10 @@ export default function BackupCard() {
       return;
     }
     const when = r.backup.exportedAt ? new Date(r.backup.exportedAt).toLocaleString() : 'an unknown date';
-    const ok = window.confirm(
+    const ok = await askConfirm(
       `Restore the backup from ${when}?\n\nIt has: ${describeCounts(r.counts)}.\n\nEverything now saved on this device is replaced by it.`,
+      'Restore',
+      true,
     );
     if (!ok) return;
     replaceDeviceData(r.backup.data);

@@ -3365,3 +3365,59 @@ input[type='password'] {
 .setlist-songs li.dragging .drag-handle {
   cursor: grabbing;
 }
+
+/* ---------- The app's own pop-up questions ---------- */
+.dialog-backdrop {
+  z-index: 200;
+  align-items: center;
+  padding: 16px;
+}
+
+.dialog {
+  width: 100%;
+  max-width: 400px;
+  padding: 18px;
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.3);
+}
+
+.dialog-message {
+  margin: 0 0 14px;
+  font-size: 1.05rem;
+  line-height: 1.45;
+}
+
+.dialog-input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 12px;
+  margin-bottom: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 1.05rem;
+}
+
+.dialog-buttons {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.button.danger {
+  background: #b3261e;
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.dialog-message {
+  white-space: pre-line;
+}

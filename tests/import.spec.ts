@@ -1,3 +1,4 @@
+import { answer } from './dialog';
 import { expect, test } from '@playwright/test';
 
 const SHEET = `Oh Susanna Chords by Stephen Foster
@@ -64,8 +65,8 @@ test('typed title and language win; save and fix chords; delete', async ({ page 
   await page.getByRole('button', { name: 'Save and fix chords' }).click();
 
   await expect(page.getByRole('heading', { name: 'Edit: Kalinka' })).toBeVisible();
-  page.once('dialog', (d) => d.accept());
   await page.getByRole('button', { name: 'Delete song' }).click();
+  await answer(page, true);
   await expect(page.getByRole('heading', { level: 1, name: 'Library' })).toBeVisible();
   await expect(page.locator('.song-card', { hasText: 'Kalinka' })).toHaveCount(0);
 });
