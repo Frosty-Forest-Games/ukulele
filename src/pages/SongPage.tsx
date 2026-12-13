@@ -18,6 +18,7 @@ import { artistPath, isEdited, isUserSong, useLibrary } from '../lib/library';
 import { formatShift, nextShift, transposer } from '../lib/chords';
 import {
   DEFAULT_SCROLL_SPEED,
+  getDeviceData,
   STATUSES,
   statusOf,
   updateSettings,
@@ -33,6 +34,8 @@ import { useIsDark } from '../lib/theme';
 import { DifficultyDots, LanguageBadge } from '../components/SongBits';
 import SongSheet, { type TappedWord } from '../components/SongSheet';
 import WordPopup from '../components/WordPopup';
+import ReviewButtons from '../components/ReviewButtons';
+import { reviewDueAt } from '../lib/practice';
 import { PRON_SHORT, TRANS_SHORT, nextPron, shownExtras, songModes } from '../lib/pronounce';
 import ChordSection from '../components/ChordSection';
 import ChordPopup from '../components/ChordPopup';
@@ -69,6 +72,12 @@ export default function SongPage() {
   const closePopup = useCallback(() => setPopupChord(null), []);
   const [word, setWord] = useState<TappedWord | null>(null);
   const closeWord = useCallback(() => setWord(null), []);
+  // Whether a refresh review was due when the song was opened (stays until you leave).
+  const [reviewOpen, setReviewOpen] = useState(false);
+  useEffect(() => {
+    const due = reviewDueAt(getDeviceData().songs[songId ?? '']);
+    setReviewOpen(due !== null && due <= Date.now());
+  }, [songId]);
   const modes = useMemo(() => (song ? songModes(song, data) : null), [song, data]);
 
   // P cycles the pronunciation switch.
@@ -193,6 +202,13 @@ export default function SongPage() {
           )}
         </div>
       </header>
+
+      {reviewOpen && (
+        <div className="review-banner">
+          <span>Time for a refresh: can you still play this one?</span>
+          <ReviewButtons id={song.id} />
+        </div>
+      )}
 
       <div className="toolbar" role="toolbar" aria-label="Song tools">
         <div className="tool-group" aria-label="Text size">

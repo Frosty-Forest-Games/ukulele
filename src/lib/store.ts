@@ -35,6 +35,9 @@ export interface SongState {
   /** Pronunciation and translation switches, when changed for this song. */
   pron?: PronMode;
   trans?: TransMode;
+  /** Refresh reviews of Learned songs: when the next one is due, and how many went well in a row. */
+  reviewDue?: number;
+  reviewStep?: number;
 }
 
 export interface Settings {
@@ -50,6 +53,8 @@ export interface Settings {
   myChords: string[];
   /** Pronunciation and translation defaults per song language ("es" → …). */
   langDefaults: Record<string, { pron?: PronMode; trans?: TransMode }>;
+  /** Statuses "Play something" picks from. */
+  playStatuses: Status[];
 }
 
 export interface DeviceData {
@@ -70,6 +75,7 @@ export const DEFAULT_SETTINGS: Settings = {
   preferred: {},
   myChords: [],
   langDefaults: {},
+  playStatuses: ['unlearned', 'learning', 'learned'],
 };
 export const DEFAULT_SCROLL_SPEED = 5;
 
@@ -133,8 +139,20 @@ export function getDeviceData(): DeviceData {
   return data;
 }
 
+export const DAY = 24 * 60 * 60 * 1000;
+/** Days until a Learned song comes back for a refresh review, after 0, 1, 2… good reviews. */
+export const REVIEW_GAPS_DAYS = [7, 21, 60, 120, 240, 365];
+
 export function updateSong(id: string, change: Partial<SongState>) {
-  save({ ...data, songs: { ...data.songs, [id]: { ...data.songs[id], ...change } } });
+  const before = data.songs[id] ?? {};
+  let review: Partial<SongState> = {};
+  // Newly Learned: first refresh review in a week. No longer Learned: no reviews.
+  if (change.status === 'learned' && before.status !== 'learned') {
+    review = { reviewStep: 0, reviewDue: Date.now() + REVIEW_GAPS_DAYS[0] * DAY };
+  } else if (change.status && change.status !== 'learned' && before.status === 'learned') {
+    review = { reviewStep: undefined, reviewDue: undefined };
+  }
+  save({ ...data, songs: { ...data.songs, [id]: { ...before, ...change, ...review } } });
 }
 
 /** Adds or replaces a song added in the app. */
