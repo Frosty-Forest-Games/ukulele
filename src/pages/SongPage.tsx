@@ -5,6 +5,8 @@ import {
   Columns2,
   Maximize2,
   Timer,
+  Hourglass,
+  Square,
   Heart,
   Minus,
   Moon,
@@ -42,6 +44,7 @@ import PerformanceView from '../components/PerformanceView';
 import MetronomePanel from '../components/MetronomePanel';
 import FloatingMetronome from '../components/FloatingMetronome';
 import { beatsFromTime } from '../lib/metronome';
+import { formatDuration, songTotals, usePracticeTimer } from '../lib/practiceLog';
 import ReviewButtons from '../components/ReviewButtons';
 import { reviewDueAt } from '../lib/practice';
 import { PRON_SHORT, TRANS_SHORT, nextPron, shownExtras, songModes } from '../lib/pronounce';
@@ -84,6 +87,8 @@ export default function SongPage() {
   const [word, setWord] = useState<TappedWord | null>(null);
   const [performing, setPerforming] = useState(false);
   const [showMetronome, setShowMetronome] = useState(false);
+  const timer = usePracticeTimer(id);
+  const stopTimer = timer.stop;
   // Whether the metronome controls are on screen; when not, a floating control shows.
   const metronomeRef = useRef<HTMLDivElement>(null);
   const [metronomeInView, setMetronomeInView] = useState(true);
@@ -127,7 +132,8 @@ export default function SongPage() {
     setWord(null);
     setPerforming(false);
     setShowMetronome(false);
-  }, [songId]);
+    stopTimer();
+  }, [songId, stopTimer]);
 
   const t = useMemo(
     () => (song ? transposer(song.meta.key, song.chords, steps) : null),
@@ -151,6 +157,7 @@ export default function SongPage() {
   }
 
   const m = song.meta;
+  const practised = songTotals(data.log).get(song.id) ?? 0;
   const textSize = settings.textSize;
   const setText = (v: number) =>
     updateSettings({ textSize: Math.round(Math.min(TEXT_MAX, Math.max(TEXT_MIN, v)) * 10) / 10 });
@@ -192,6 +199,7 @@ export default function SongPage() {
             {facts.join(' · ')}
           </p>
         )}
+        {practised > 0 && <p className="muted small song-origin">Practised {formatDuration(practised)} in all</p>}
         {(isEdited(song.id, data) || isUserSong(song.id, data)) && (
           <p className="muted small song-origin">
             {isUserSong(song.id, data) ? 'Added in the app on this device' : 'Edited on this device'}
@@ -288,6 +296,21 @@ export default function SongPage() {
               </option>
             ))}
           </select>
+        </div>
+
+        <div className="tool-group" aria-label="Practice timer">
+          {timer.running ? (
+            <button className="chip-button active" onClick={timer.stop} aria-label="Stop practice timer">
+              <Square size={14} aria-hidden fill="currentColor" />
+              <span data-testid="practice-elapsed">
+                {Math.floor(timer.elapsed / 60)}:{String(timer.elapsed % 60).padStart(2, '0')}
+              </span>
+            </button>
+          ) : (
+            <button className="chip-button" onClick={timer.start} title="Time your practice">
+              <Hourglass size={16} aria-hidden /> Practise
+            </button>
+          )}
         </div>
 
         {modes && (modes.pronChoices.length > 1 || modes.transChoices.length > 1) && (
