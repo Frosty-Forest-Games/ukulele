@@ -26,6 +26,7 @@ describe('sync items', () => {
       'set/tuning': 'standard',
       'set/leftHanded': false,
       'set/langDefaults': {},
+      'set/metronomeSound': 'click',
     });
   });
 

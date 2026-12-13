@@ -39,7 +39,7 @@ export const SYNCED_SONG_FIELDS = [
 
 // Settings that sync. Theme and text size stay per device (a phone and a
 // computer often want different ones).
-const SYNCED_SETTINGS = ['tuning', 'leftHanded', 'langDefaults'] as const;
+const SYNCED_SETTINGS = ['tuning', 'leftHanded', 'langDefaults', 'metronomeSound'] as const;
 
 /** Everything that syncs, as items. */
 export function flatten(data: DeviceData): Record<string, unknown> {

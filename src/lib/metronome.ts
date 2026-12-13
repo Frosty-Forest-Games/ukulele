@@ -1,6 +1,7 @@
 // The metronome: clicks scheduled ahead on the audio clock, so the timing stays
 // steady even when the page is busy. Beat 1 of each bar is accented.
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { getDeviceData, type MetronomeSound } from './store';
 
 export const BPM_MIN = 30;
 export const BPM_MAX = 260;
@@ -50,8 +51,12 @@ const visualTimers = new Set<ReturnType<typeof setTimeout>>();
 const LOOKAHEAD_MS = 25;
 const SCHEDULE_AHEAD = 0.12; // seconds
 
-function click(time: number, accent: boolean) {
+function click(time: number, accent: boolean, sound: MetronomeSound = getDeviceData().settings.metronomeSound) {
   const c = ctx!;
+  if (sound === 'wood') {
+    woodBlock(c, time, accent);
+    return;
+  }
   const osc = c.createOscillator();
   const gain = c.createGain();
   osc.frequency.value = accent ? 1600 : 1000;
@@ -61,6 +66,34 @@ function click(time: number, accent: boolean) {
   osc.connect(gain).connect(c.destination);
   osc.start(time);
   osc.stop(time + 0.06);
+}
+
+/** A short, hollow "tok", like a wood block: two quickly fading tones. */
+function woodBlock(c: AudioContext, time: number, accent: boolean) {
+  const base = accent ? 1250 : 950;
+  for (const [ratio, level, length] of [
+    [1, accent ? 0.9 : 0.6, 0.045],
+    [2.76, accent ? 0.35 : 0.25, 0.02],
+  ] as const) {
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = base * ratio;
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.exponentialRampToValueAtTime(level, time + 0.001);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + length);
+    osc.connect(gain).connect(c.destination);
+    osc.start(time);
+    osc.stop(time + length + 0.01);
+  }
+}
+
+/** Plays one beat in a sound, to hear what it's like. */
+export function previewSound(sound: MetronomeSound) {
+  ctx ??= new AudioContext();
+  void ctx.resume();
+  click(ctx.currentTime + 0.02, true, sound);
+  click(ctx.currentTime + 0.42, false, sound);
 }
 
 function schedule() {

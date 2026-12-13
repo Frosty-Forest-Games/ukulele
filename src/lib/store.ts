@@ -6,6 +6,7 @@ import type { TuningId } from './voicings';
 export type Status = 'unlearned' | 'learning' | 'learned' | 'archived';
 export type ViewMode = 'chords' | 'tabs' | 'lyrics' | 'chords-only';
 export type Theme = 'system' | 'light' | 'dark';
+export type MetronomeSound = 'click' | 'wood';
 /** Pronunciation lines shown under the words. */
 export type PronMode = 'off' | 'en' | 'ru' | 'en+ru';
 /** Translation line shown under the words. */
@@ -53,6 +54,8 @@ export interface Settings {
   myChords: string[];
   /** Pronunciation and translation defaults per song language ("es" → …). */
   langDefaults: Record<string, { pron?: PronMode; trans?: TransMode }>;
+  /** The metronome's sound. */
+  metronomeSound: MetronomeSound;
   /** Text size in performance mode (rem). */
   perfTextSize: number;
   /** Songs in two columns on wide screens. */
@@ -82,6 +85,7 @@ export const DEFAULT_SETTINGS: Settings = {
   playStatuses: ['unlearned', 'learning', 'learned'],
   twoColumns: false,
   perfTextSize: 1.6,
+  metronomeSound: 'click',
 };
 export const DEFAULT_SCROLL_SPEED = 5;
 

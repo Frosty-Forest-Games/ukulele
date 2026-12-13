@@ -4,7 +4,13 @@ import { InstrumentSettings } from './ChordsPage';
 import BackupCard from '../components/BackupCard';
 import SyncCard from '../components/SyncCard';
 import LanguageDefaults from '../components/LanguageDefaults';
-import { DEFAULT_SETTINGS, updateSettings, useDeviceData, type Theme } from '../lib/store';
+import { DEFAULT_SETTINGS, updateSettings, useDeviceData, type MetronomeSound, type Theme } from '../lib/store';
+import { previewSound } from '../lib/metronome';
+
+const METRONOME_SOUNDS: { value: MetronomeSound; label: string }[] = [
+  { value: 'click', label: 'Click' },
+  { value: 'wood', label: 'Wood block' },
+];
 
 const THEMES: { value: Theme; label: string }[] = [
   { value: 'system', label: 'Same as device' },
@@ -37,6 +43,24 @@ export default function MorePage() {
           </div>
         </div>
         <InstrumentSettings />
+        <div className="setting">
+          <span id="metronome-sound-label">Metronome sound</span>
+          <div className="segmented" role="radiogroup" aria-labelledby="metronome-sound-label">
+            {METRONOME_SOUNDS.map((m) => (
+              <button
+                key={m.value}
+                role="radio"
+                aria-checked={settings.metronomeSound === m.value}
+                onClick={() => {
+                  updateSettings({ metronomeSound: m.value });
+                  previewSound(m.value);
+                }}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+        </div>
         <LanguageDefaults />
         <div className="setting">
           <span>Song text size: {Math.round((settings.textSize / DEFAULT_SETTINGS.textSize) * 100)}%</span>

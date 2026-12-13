@@ -69,3 +69,28 @@ test('the song page metronome uses the song tempo and time', async ({ page }) =>
   await expect(page.getByTestId('bpm')).toHaveText('120');
   await expect(page.getByRole('combobox', { name: 'Beats per bar' })).toHaveValue('3');
 });
+
+test('a floating metronome control stays on screen while the song scrolls', async ({ page }) => {
+  await page.goto('./#/song/departed');
+  await page.getByRole('button', { name: 'Metronome', exact: true }).click();
+  const panel = page.getByRole('group', { name: 'Metronome', exact: true });
+  await panel.getByRole('button', { name: 'Start' }).click();
+  const floating = page.getByRole('group', { name: 'Metronome (floating)' });
+  await expect(floating).toHaveCount(0); // controls still in view
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect(floating).toBeInViewport();
+  const before = Number(await floating.locator('strong').textContent());
+  await floating.getByRole('button', { name: 'Faster' }).click();
+  await expect(floating.locator('strong')).toHaveText(String(before + 1));
+  await floating.getByRole('button', { name: 'Stop metronome' }).click();
+  await expect(floating).toHaveCount(0);
+});
+
+test('metronome sound can be chosen in Settings', async ({ page }) => {
+  await page.goto('./#/more');
+  await page.getByRole('radio', { name: 'Wood block' }).click();
+  await page.reload();
+  await expect(page.getByRole('radio', { name: 'Wood block' })).toHaveAttribute('aria-checked', 'true');
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('ukulele-data')!).settings.metronomeSound);
+  expect(saved).toBe('wood');
+});

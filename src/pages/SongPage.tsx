@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -40,6 +40,7 @@ import SongSheet, { type TappedWord } from '../components/SongSheet';
 import WordPopup from '../components/WordPopup';
 import PerformanceView from '../components/PerformanceView';
 import MetronomePanel from '../components/MetronomePanel';
+import FloatingMetronome from '../components/FloatingMetronome';
 import { beatsFromTime } from '../lib/metronome';
 import ReviewButtons from '../components/ReviewButtons';
 import { reviewDueAt } from '../lib/practice';
@@ -83,6 +84,19 @@ export default function SongPage() {
   const [word, setWord] = useState<TappedWord | null>(null);
   const [performing, setPerforming] = useState(false);
   const [showMetronome, setShowMetronome] = useState(false);
+  // Whether the metronome controls are on screen; when not, a floating control shows.
+  const metronomeRef = useRef<HTMLDivElement>(null);
+  const [metronomeInView, setMetronomeInView] = useState(true);
+  useEffect(() => {
+    const el = metronomeRef.current;
+    if (!showMetronome || !el) return;
+    const io = new IntersectionObserver(([e]) => setMetronomeInView(e.isIntersecting), {
+      // The sticky toolbar covers the top of the page.
+      rootMargin: '-120px 0px 0px 0px',
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [showMetronome]);
   const stopPerforming = useCallback(() => setPerforming(false), []);
   const closeWord = useCallback(() => setWord(null), []);
   // Whether a refresh review was due when the song was opened (stays until you leave).
@@ -387,7 +401,12 @@ export default function SongPage() {
         </div>
       </div>
 
-      {showMetronome && <MetronomePanel compact bpm={m.tempo} beats={beatsFromTime(m.time)} />}
+      {showMetronome && (
+        <div ref={metronomeRef}>
+          <MetronomePanel compact bpm={m.tempo} beats={beatsFromTime(m.time)} />
+        </div>
+      )}
+      {showMetronome && !metronomeInView && <FloatingMetronome raised={scrollMode} />}
 
       <ChordSection chords={shownChords} songId={song.id} onChord={setPopupChord} />
 
