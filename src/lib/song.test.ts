@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { parseChunks, parseSong, type Line } from './song';
+import { parseChunks, parseSong, serializeSong, type Line } from './song';
 
 // Checks both the app's songs and the public-domain test songs.
 const SONG_DIRS = [join(__dirname, '../../songs'), join(__dirname, '../../tests/fixtures/songs')];
@@ -161,6 +161,13 @@ describe('sample song files', () => {
     describe(file.split('/songs/').pop()!, () => {
       const song = parseSong(readFileSync(file, 'utf8'), file);
 
+      it('writing it back and reading it again gives the same song', () => {
+        const again = parseSong(serializeSong(song), song.id);
+        expect(again).toEqual(song);
+        // And writing that again gives the same text.
+        expect(serializeSong(again)).toBe(serializeSong(song));
+      });
+
       it('has a title, artist and some chords', () => {
         expect(song.meta.title).not.toBe('');
         expect(song.meta.artist).not.toBe('');
@@ -191,4 +198,37 @@ describe('sample song files', () => {
       });
     });
   }
+});
+
+describe('serializeSong', () => {
+  it('writes details, sections, chord lines, extras, tabs and comments', () => {
+    const src = `{title: T}
+{artist: A}
+{tags: x, y}
+{mood: calm}
+
+[C] [G]
+
+{start_of_chorus: Chorus}
+{comment: softly}
+Ay, [C]ay
+@en: ai, ai
+{end_of_chorus}
+
+{start_of_tab: Riff}
+A|--0--|
+{end_of_tab}
+
+{start_of_interlude}
+[F]la
+{end_of_interlude}`;
+    const song = parseSong(src, 's');
+    const text = serializeSong(song);
+    expect(text).toContain('{tags: x, y}');
+    expect(text).toContain('{mood: calm}');
+    expect(text).toContain('{start_of_chorus: Chorus}');
+    expect(text).toContain('@en: ai, ai');
+    expect(text).toContain('{start_of_tab: Riff}');
+    expect(parseSong(text, 's')).toEqual(song);
+  });
 });

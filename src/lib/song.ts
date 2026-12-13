@@ -304,3 +304,69 @@ function collectChords(sections: Section[]): string[] {
   }
   return [...seen];
 }
+
+// ---------- Writing a song back to song-file text ----------
+
+const META_ORDER: [keyof SongMeta, string][] = [
+  ['title', 'title'],
+  ['artist', 'artist'],
+  ['language', 'language'],
+  ['added', 'added'],
+  ['key', 'key'],
+  ['tempo', 'tempo'],
+  ['time', 'time'],
+  ['capo', 'capo'],
+  ['difficulty', 'difficulty'],
+  ['tags', 'tags'],
+  ['strum', 'strum'],
+  ['spotify', 'spotify'],
+  ['youtube', 'youtube'],
+];
+
+/** Text for a lyric line, with each chord in brackets before its letter. */
+export function chunksToText(chunks: Chunk[]): string {
+  return chunks.map((c) => (c.chord !== undefined ? `[${c.chord}]` : '') + c.text).join('');
+}
+
+/** Turns a song back into song-file text. Reading it again gives the same song. */
+export function serializeSong(song: Song): string {
+  const out: string[] = [];
+  for (const [field, name] of META_ORDER) {
+    const v = song.meta[field];
+    if (v === undefined || v === '' || (Array.isArray(v) && !v.length)) continue;
+    out.push(`{${name}: ${Array.isArray(v) ? v.join(', ') : v}}`);
+  }
+  for (const [name, value] of Object.entries(song.meta.other)) out.push(`{${name}: ${value}}`);
+
+  for (const section of song.sections) {
+    out.push('');
+    const env = section.kind === 'other' ? (section.label ? 'part' : null) : section.kind;
+    if (env) out.push(`{start_of_${env}: ${section.label}}`);
+    for (const line of section.lines) out.push(...lineToText(line));
+    if (env) out.push(`{end_of_${env}}`);
+  }
+  return out.join('\n').trim() + '\n';
+}
+
+function lineToText(line: Line): string[] {
+  switch (line.kind) {
+    case 'comment':
+      return [`{comment: ${line.text}}`];
+    case 'tab':
+      return [line.text];
+    case 'chords':
+      return [line.chords.map((c) => `[${c}]`).join(' ')];
+    case 'lyric': {
+      let text = chunksToText(line.chunks);
+      // A line starting with { @ or # would be read as an instruction.
+      if (/^[{@#]/.test(text)) text = ` ${text}`;
+      const out = [text];
+      const { en, ru, meanEn, meanRu } = line.extras;
+      if (en !== undefined) out.push(`@en: ${en}`);
+      if (ru !== undefined) out.push(`@ru: ${ru}`);
+      if (meanEn !== undefined) out.push(`@mean-en: ${meanEn}`);
+      if (meanRu !== undefined) out.push(`@mean-ru: ${meanRu}`);
+      return out;
+    }
+  }
+}
