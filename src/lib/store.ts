@@ -24,6 +24,10 @@ export interface SongState {
   view?: ViewMode;
   /** Chord versions chosen for this song only: "tuning|chordKey" → frets ("0,0,0,3"). */
   chordVersions?: Record<string, string>;
+  /** The song as edited in the app (song-file text). The original is always kept. */
+  edited?: string;
+  /** The owner's own notes for this song. */
+  notes?: string;
 }
 
 export interface Settings {
@@ -43,6 +47,8 @@ export interface DeviceData {
   version: 1;
   songs: Record<string, SongState>;
   settings: Settings;
+  /** Songs added in the app (song-file text, as imported), by song id. */
+  userSongs: Record<string, string>;
 }
 
 const KEY = 'ukulele-data';
@@ -62,16 +68,22 @@ function load(): DeviceData {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const data = JSON.parse(raw) as Partial<DeviceData>;
-      return {
-        version: 1,
-        songs: data.songs ?? {},
-        settings: { ...DEFAULT_SETTINGS, ...data.settings },
-      };
+      return normalize(data);
     }
   } catch {
     // Unreadable data: start fresh rather than crash.
   }
-  return { version: 1, songs: {}, settings: { ...DEFAULT_SETTINGS } };
+  return normalize({});
+}
+
+/** Fills in anything missing, so older saved data (or a backup) still works. */
+export function normalize(data: Partial<DeviceData>): DeviceData {
+  return {
+    version: 1,
+    songs: data.songs ?? {},
+    settings: { ...DEFAULT_SETTINGS, ...data.settings },
+    userSongs: data.userSongs ?? {},
+  };
 }
 
 let data: DeviceData = load();
@@ -112,6 +124,25 @@ export function getDeviceData(): DeviceData {
 
 export function updateSong(id: string, change: Partial<SongState>) {
   save({ ...data, songs: { ...data.songs, [id]: { ...data.songs[id], ...change } } });
+}
+
+/** Adds or replaces a song added in the app. */
+export function saveUserSong(id: string, text: string) {
+  save({ ...data, userSongs: { ...data.userSongs, [id]: text } });
+}
+
+/** Removes a song added in the app, with everything saved about it. */
+export function deleteUserSong(id: string) {
+  const userSongs = { ...data.userSongs };
+  delete userSongs[id];
+  const songs = { ...data.songs };
+  delete songs[id];
+  save({ ...data, userSongs, songs });
+}
+
+/** Replaces everything on this device (used when restoring a backup). */
+export function replaceDeviceData(next: Partial<DeviceData>) {
+  save(normalize(next));
 }
 
 export function updateSettings(change: Partial<Settings>) {

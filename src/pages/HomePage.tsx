@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { songs } from '../lib/library';
+import { useLibrary } from '../lib/library';
 import { filterSongs } from '../lib/search';
 import { useDeviceData } from '../lib/store';
 import SongCard from '../components/SongCard';
@@ -8,6 +8,7 @@ const RECENT_ON_HOME = 5;
 
 export default function HomePage() {
   const data = useDeviceData();
+  const { songs } = useLibrary();
   const learning = filterSongs(songs, { collection: 'learning' }, data);
   const recent = filterSongs(songs, { collection: 'recent' }, data).slice(0, RECENT_ON_HOME);
 

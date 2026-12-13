@@ -13,7 +13,7 @@ import {
   Sun,
   X,
 } from 'lucide-react';
-import { artistPath, findSong } from '../lib/library';
+import { artistPath, useLibrary } from '../lib/library';
 import { formatShift, nextShift, transposer } from '../lib/chords';
 import {
   DEFAULT_SCROLL_SPEED,
@@ -45,7 +45,9 @@ const VIEWS: { value: ViewMode; label: string }[] = [
 
 export default function SongPage() {
   const { id = '' } = useParams();
+  const { findSong } = useLibrary();
   const song = findSong(id);
+  const songId = song?.id;
   const data = useDeviceData();
   const navigate = useNavigate();
   const location = useLocation();
@@ -62,11 +64,11 @@ export default function SongPage() {
   const closePopup = useCallback(() => setPopupChord(null), []);
 
   useEffect(() => {
-    if (song) updateSong(song.id, { lastOpened: Date.now() });
+    if (songId) updateSong(songId, { lastOpened: Date.now() });
     setScrollMode(false);
     setPlaying(false);
     setPopupChord(null);
-  }, [song]);
+  }, [songId]);
 
   const t = useMemo(
     () => (song ? transposer(song.meta.key, song.chords, steps) : null),

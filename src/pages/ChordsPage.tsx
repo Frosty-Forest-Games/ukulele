@@ -11,7 +11,7 @@ import {
   parseChordName,
   spellChord,
 } from '../lib/chordTheory';
-import { songs } from '../lib/library';
+import { useLibrary } from '../lib/library';
 import { filterSongs } from '../lib/search';
 import { strum } from '../lib/sound';
 import { updateSettings, useDeviceData } from '../lib/store';
@@ -233,6 +233,7 @@ const COMMON = ['C', 'Am', 'F', 'G', 'G7', 'Dm', 'Em', 'D', 'A', 'A7', 'E7', 'C7
 function MyChords() {
   const data = useDeviceData();
   const tuning = getTuning(data.settings.tuning);
+  const { songs } = useLibrary();
   const playable = filterSongs(songs, { playable: true }, data).length;
   const mine = data.settings.myChords
     .map((key) => {

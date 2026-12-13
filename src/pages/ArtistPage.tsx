@@ -1,12 +1,13 @@
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
-import { findArtist, songsBy } from '../lib/library';
+import { useLibrary } from '../lib/library';
 import { statusOf, useDeviceData } from '../lib/store';
 import SongCard from '../components/SongCard';
 import SpotifyButton from '../components/SpotifyButton';
 
 export default function ArtistPage() {
   const { name = '' } = useParams();
+  const { findArtist, songsBy } = useLibrary();
   const artist = findArtist(name);
   const data = useDeviceData();
   const list = songsBy(name);

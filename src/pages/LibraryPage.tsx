@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
-import { artistPath, artists, languageName, songs, songsBy } from '../lib/library';
+import { artistPath, languageName, useLibrary } from '../lib/library';
 import {
   COLLECTIONS,
   SORTS,
@@ -15,7 +15,6 @@ import {
 import { useDeviceData } from '../lib/store';
 import SongCard from '../components/SongCard';
 
-const options = filterOptions(songs);
 
 function readFilters(p: URLSearchParams): Filters {
   const num = (v: string | null) => (v ? Number(v) : undefined);
@@ -39,6 +38,8 @@ export default function LibraryPage() {
   const [params, setParams] = useSearchParams();
   const view = params.get('view') === 'artists' ? 'artists' : 'songs';
   const data = useDeviceData();
+  const { songs } = useLibrary();
+  const options = useMemo(() => filterOptions(songs), [songs]);
   const f = readFilters(params);
   const activeFilters = FILTER_PARAMS.filter((k) => params.get(k)).length;
   const [showFilters, setShowFilters] = useState(activeFilters > 0);
@@ -57,7 +58,7 @@ export default function LibraryPage() {
   };
 
   // f is rebuilt from params on every render, so params is what to watch.
-  const list = useMemo(() => filterSongs(songs, f, data), [params, data]);
+  const list = useMemo(() => filterSongs(songs, f, data), [params, data, songs]);
 
   return (
     <div className="page">
@@ -236,6 +237,7 @@ function emptyMessage(f: Filters): string {
 }
 
 function ArtistList() {
+  const { artists, songsBy } = useLibrary();
   return (
     <ul className="song-list">
       {artists.map((a) => {

@@ -13,6 +13,7 @@ const data = (songState: DeviceData['songs'] = {}): DeviceData => ({
   version: 1,
   songs: songState,
   settings: { ...DEFAULT_SETTINGS },
+  userSongs: {},
 });
 const ids = (list: { id: string }[]) => list.map((s) => s.id);
 

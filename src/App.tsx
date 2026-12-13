@@ -12,7 +12,7 @@ import UpdateBanner from './components/UpdateBanner';
 import ErrorBoundary from './components/ErrorBoundary';
 import { markSeen, useDeviceData } from './lib/store';
 import { useApplyTheme } from './lib/theme';
-import { songs } from './lib/library';
+import { allSongIds } from './lib/library';
 
 const SECTIONS = [
   { to: '/', label: 'Home', icon: Home },
@@ -23,13 +23,16 @@ const SECTIONS = [
 ];
 
 export default function App() {
-  const { settings } = useDeviceData();
+  const data = useDeviceData();
+  const { settings } = data;
   useApplyTheme(settings.theme);
   const { pathname } = useLocation();
 
+  // Note when each song was first seen on this device (for "recently added").
+  const ids = allSongIds(data).join('\n');
   useEffect(() => {
-    markSeen(songs.map((s) => s.id));
-  }, []);
+    markSeen(ids.split('\n'));
+  }, [ids]);
   // Each new page starts at the top. (Braces matter: in new browsers scrollTo
   // returns a value, and React must not receive it.)
   useEffect(() => {
