@@ -10,6 +10,8 @@ import ArtistPage from './pages/ArtistPage';
 import ChordsPage from './pages/ChordsPage';
 import ComingSoon from './pages/ComingSoon';
 import MorePage from './pages/MorePage';
+import SetlistsPage from './pages/SetlistsPage';
+import SetlistPage from './pages/SetlistPage';
 import PracticePage from './pages/PracticePage';
 import UpdateBanner from './components/UpdateBanner';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -83,6 +85,8 @@ export default function App() {
           <Route path="/practice" element={<PracticePage />} />
           <Route path="/chords" element={<ChordsPage />} />
           <Route path="/more" element={<MorePage />} />
+          <Route path="/setlists" element={<SetlistsPage />} />
+          <Route path="/setlist/:id" element={<SetlistPage />} />
           <Route path="*" element={<ComingSoon title="Page not found" items={[]} />} />
         </Routes>
         </ErrorBoundary>

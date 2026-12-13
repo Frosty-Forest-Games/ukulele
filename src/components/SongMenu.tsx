@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Check, Heart } from 'lucide-react';
+import SetlistItems from './SetlistItems';
 import { STATUSES, statusOf, updateSong, useDeviceData } from '../lib/store';
 
 /** Small menu to change a song's status and favourite. */
@@ -67,6 +68,11 @@ export default function SongMenu({
         </span>
         {state?.favorite ? 'Remove from Favorites' : 'Add to Favorites'}
       </button>
+      <hr />
+      <div className="menu-heading" aria-hidden>
+        Setlists
+      </div>
+      <SetlistItems songId={songId} onDone={onClose} />
     </div>
   );
 }

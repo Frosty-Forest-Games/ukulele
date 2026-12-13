@@ -34,6 +34,8 @@ import {
   type TransMode,
   type ViewMode,
 } from '../lib/store';
+import SetlistBar from '../components/SetlistBar';
+import SetlistMenuButton from '../components/SetlistMenuButton';
 import { loopChoices } from '../lib/loop';
 import { useAutoScroll } from '../lib/useAutoScroll';
 import { hasTabs } from '../lib/search';
@@ -165,6 +167,7 @@ export default function SongPage() {
   }
 
   const m = song.meta;
+  const setId = new URLSearchParams(location.search).get('set');
   const practised = songTotals(data.log).get(song.id) ?? 0;
   const loops = loopChoices(song, view);
   const textSize = settings.textSize;
@@ -193,6 +196,8 @@ export default function SongPage() {
       >
         <ArrowLeft size={18} aria-hidden /> Back
       </button>
+
+      {setId && <SetlistBar setId={setId} songId={song.id} />}
 
       <header className="song-header">
         <h1 className="song-heading">{m.title}</h1>
@@ -238,6 +243,7 @@ export default function SongPage() {
             <Heart size={22} aria-hidden fill={state?.favorite ? 'currentColor' : 'none'} />
           </button>
           <SpotifyButton url={m.spotify} search={`${m.title} ${m.artist}`} />
+          <SetlistMenuButton songId={song.id} />
           <Link className="chip-button" to={`/song/${encodeURIComponent(song.id)}/edit`}>
             <Pencil size={16} aria-hidden /> Edit
           </Link>
@@ -479,6 +485,7 @@ export default function SongPage() {
           onWord={setWord}
         />
       </div>
+      {setId && <SetlistBar setId={setId} songId={song.id} end />}
       <SongNotes key={song.id} id={song.id} notes={state?.notes ?? ''} />
       {performing && (
         <PerformanceView

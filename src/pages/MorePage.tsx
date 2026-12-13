@@ -82,6 +82,15 @@ export default function MorePage() {
         </p>
         <p className="muted small">Paste a song from a chords website or a song file.</p>
       </div>
+      <div className="card">
+        <h2>Setlists</h2>
+        <p>
+          <Link to="/setlists" className="button">
+            Open setlists
+          </Link>
+        </p>
+        <p className="muted small">Songs in order for a jam or a gig, to play through one after another.</p>
+      </div>
       <SyncCard />
       <BackupCard />
       <div className="card">
@@ -95,14 +104,6 @@ export default function MorePage() {
           To put the app on your phone's home screen: iPhone: tap Share, then "Add to Home Screen". Android
           (Chrome): tap the ⋮ menu, then "Add to Home screen" or "Install app".
         </p>
-      </div>
-      <div className="card">
-        <p className="muted">Coming in later phases:</p>
-        <ul className="plain-list">
-          <li>
-            <span className="phase-badge">Phase 7</span> Setlists
-          </li>
-        </ul>
       </div>
       <p className="muted small">Version {__APP_VERSION__}</p>
     </div>
