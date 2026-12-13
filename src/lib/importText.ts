@@ -218,3 +218,34 @@ export function convertChordSheet(source: string, options: ImportOptions = {}): 
 
   return { text: [...header, '', ...body, ''].join('\n'), title, artist, warnings };
 }
+
+const HEADER_LINE = /^\{\s*([\w-]+)\s*:\s*(.*?)\s*\}$/;
+
+function readHeader(text: string): { entries: [string, string][]; body: string } {
+  const lines = text.split('\n');
+  const entries: [string, string][] = [];
+  let i = 0;
+  for (; i < lines.length; i++) {
+    const m = lines[i].match(HEADER_LINE);
+    if (!m || /^(start|end)_of_/.test(m[1])) break;
+    entries.push([m[1], m[2]]);
+  }
+  return { entries, body: lines.slice(i).join('\n') };
+}
+
+/**
+ * When a song is converted again, keeps the details added to the old song file
+ * (key, tags, tempo, language, Spotify link…). Title and artist come from the
+ * new conversion; everything else in the old file wins.
+ */
+export function keepSongDetails(newText: string, oldText: string): string {
+  const fresh = readHeader(newText);
+  const old = readHeader(oldText);
+  const merged = new Map(fresh.entries);
+  for (const [name, value] of old.entries) {
+    if (name === 'title' || name === 'artist') continue;
+    merged.set(name, value);
+  }
+  const header = [...merged].map(([name, value]) => `{${name}: ${value}}`);
+  return [...header, fresh.body.replace(/^\n*/, '\n')].join('\n');
+}

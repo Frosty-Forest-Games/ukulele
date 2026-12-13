@@ -3,10 +3,12 @@
 //   node scripts/import-songs.ts --force    convert all, replacing existing song files
 // Title and artist come from the first two lines of each .txt file. Files
 // without them get a title from the file name and "Unknown artist".
+// Converting a song again keeps the details already in its song file
+// (key, tags, language, tempo, Spotify link, date added).
 // New artists are added to songs/artists.json.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { convertChordSheet } from '../src/lib/importText.ts';
+import { convertChordSheet, keepSongDetails } from '../src/lib/importText.ts';
 
 const root = join(import.meta.dirname, '..');
 const inDir = join(root, 'song-imports');
@@ -31,13 +33,13 @@ for (const file of readdirSync(inDir).filter((f) => f.endsWith('.txt')).sort()) 
     console.log(`skip     ${file} (songs/${id}.cho already exists; use --force to replace)`);
     continue;
   }
-  // Keep the original "added" date when converting a song again.
-  const previous = existsSync(target) ? readFileSync(target, 'utf8').match(/^\{added:\s*([^}]+)\}/m)?.[1] : undefined;
-  const added = previous ?? new Date().toISOString().slice(0, 10);
+  const added = new Date().toISOString().slice(0, 10);
   const source = readFileSync(join(inDir, file), 'utf8');
   let result = convertChordSheet(source, { added });
   if (!result.title) result = convertChordSheet(source, { title: titleFromFile(file), added });
-  writeFileSync(target, result.text);
+  // Converting again: keep details added to the song file (key, tags, added date…).
+  const text = existsSync(target) ? keepSongDetails(result.text, readFileSync(target, 'utf8')) : result.text;
+  writeFileSync(target, text);
   console.log(`made     songs/${id}.cho  "${result.title}" by ${result.artist || 'Unknown artist'}`);
   for (const w of result.warnings) console.log(`         ! ${w}`);
   if (result.artist && !artists.some((a) => a.name === result.artist)) {

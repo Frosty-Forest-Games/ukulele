@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { convertChordSheet, fixLookalikes, isChordLine, mergeChords, sectionLabel } from './importText';
+import { convertChordSheet, fixLookalikes, isChordLine, keepSongDetails, mergeChords, sectionLabel } from './importText';
 import { parseSong } from './song';
 
 describe('isChordLine', () => {
@@ -110,5 +110,24 @@ describe('convertChordSheet', () => {
 
   it('notes a capo', () => {
     expect(parseSong(convertChordSheet('Title\nBand\nCapo 2\nC\nla').text, 'x').meta.capo).toBe(2);
+  });
+});
+
+describe('keepSongDetails', () => {
+  it('keeps key, tags and other details from the old song file', () => {
+    const fresh = '{title: New Title}\n{artist: Band}\n{language: en}\n{added: 2027-01-01}\n\n{start_of_verse: Verse 1}\n[C]la\n{end_of_verse}\n';
+    const old =
+      '{title: Old Title}\n{artist: Old Band}\n{language: es}\n{added: 2026-12-13}\n{key: Am}\n{tags: folk, dark}\n\n[C]old words\n';
+    const merged = keepSongDetails(fresh, old);
+    const song = parseSong(merged, 'x');
+    expect(song.meta).toMatchObject({
+      title: 'New Title',
+      artist: 'Band',
+      language: 'es',
+      added: '2026-12-13',
+      key: 'Am',
+      tags: ['folk', 'dark'],
+    });
+    expect(song.plainText).toBe('la'); // the words come from the new conversion
   });
 });
