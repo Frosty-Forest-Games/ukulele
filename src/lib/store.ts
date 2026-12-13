@@ -1,6 +1,7 @@
 // The owner's personal data, saved on this device (browser storage):
 // song statuses, favourites, transpose, scroll speed, view mode and settings.
 import { useSyncExternalStore } from 'react';
+import type { TuningId } from './voicings';
 
 export type Status = 'unlearned' | 'learning' | 'learned' | 'archived';
 export type ViewMode = 'chords' | 'lyrics' | 'chords-only';
@@ -21,11 +22,21 @@ export interface SongState {
   transpose?: number;
   scrollSpeed?: number;
   view?: ViewMode;
+  /** Chord versions chosen for this song only: "tuning|chordKey" → frets ("0,0,0,3"). */
+  chordVersions?: Record<string, string>;
 }
 
 export interface Settings {
   theme: Theme;
   textSize: number;
+  tuning: TuningId;
+  leftHanded: boolean;
+  /** Whether the chord diagrams above a song are shown. */
+  chordSectionOpen: boolean;
+  /** Preferred chord versions per tuning: chordKey → frets ("0,0,0,3"). */
+  preferred: Partial<Record<TuningId, Record<string, string>>>;
+  /** Chords the owner can play (chordKey without a bass note). */
+  myChords: string[];
 }
 
 export interface DeviceData {
@@ -35,7 +46,15 @@ export interface DeviceData {
 }
 
 const KEY = 'ukulele-data';
-export const DEFAULT_SETTINGS: Settings = { theme: 'system', textSize: 1.05 };
+export const DEFAULT_SETTINGS: Settings = {
+  theme: 'system',
+  textSize: 1.05,
+  tuning: 'standard',
+  leftHanded: false,
+  chordSectionOpen: true,
+  preferred: {},
+  myChords: [],
+};
 export const DEFAULT_SCROLL_SPEED = 5;
 
 function load(): DeviceData {

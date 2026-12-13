@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseSong } from './song';
 import { countIn, filterOptions, filterSongs, normalize } from './search';
-import type { DeviceData } from './store';
+import { DEFAULT_SETTINGS, type DeviceData } from './store';
 
 const make = (id: string, head: string, body = '[C]la la') => parseSong(`${head}\n${body}`, id);
 const songs = [
@@ -12,7 +12,7 @@ const songs = [
 const data = (songState: DeviceData['songs'] = {}): DeviceData => ({
   version: 1,
   songs: songState,
-  settings: { theme: 'system', textSize: 1 },
+  settings: { ...DEFAULT_SETTINGS },
 });
 const ids = (list: { id: string }[]) => list.map((s) => s.id);
 
