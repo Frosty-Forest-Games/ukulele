@@ -39,6 +39,10 @@ export interface SongState {
   /** Refresh reviews of Learned songs: when the next one is due, and how many went well in a row. */
   reviewDue?: number;
   reviewStep?: number;
+  /** Show simpler chords (Cmaj7 → C). */
+  easy?: boolean;
+  /** Capo fret chosen in the app (the chords shown are then shapes). */
+  capo?: number;
 }
 
 export interface Settings {

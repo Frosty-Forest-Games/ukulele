@@ -5,6 +5,7 @@ import {
   Columns2,
   Maximize2,
   Timer,
+  WandSparkles,
   Hourglass,
   Square,
   Heart,
@@ -36,6 +37,8 @@ import {
 } from '../lib/store';
 import SetlistBar from '../components/SetlistBar';
 import SetlistMenuButton from '../components/SetlistMenuButton';
+import EasierPanel from '../components/EasierPanel';
+import { simplifyChord } from '../lib/easier';
 import { loopChoices } from '../lib/loop';
 import { useAutoScroll } from '../lib/useAutoScroll';
 import { hasTabs } from '../lib/search';
@@ -89,6 +92,7 @@ export default function SongPage() {
   const closePopup = useCallback(() => setPopupChord(null), []);
   const [word, setWord] = useState<TappedWord | null>(null);
   const [performing, setPerforming] = useState(false);
+  const [showEasier, setShowEasier] = useState(false);
   const [showMetronome, setShowMetronome] = useState(false);
   const timer = usePracticeTimer(id);
   const stopTimer = timer.stop;
@@ -135,6 +139,7 @@ export default function SongPage() {
     setWord(null);
     setPerforming(false);
     setShowMetronome(false);
+    setShowEasier(false);
     setLoop(null);
     stopTimer();
   }, [songId, stopTimer]);
@@ -144,10 +149,26 @@ export default function SongPage() {
     [song, steps],
   );
   const stop = useCallback(() => setPlaying(false), []);
+  const easy = !!state?.easy;
+  const capo = state?.capo ?? 0;
+  // A chord as shown: in the current key, and simpler when Easy chords is on.
+  const chordFn = useMemo(
+    () => (raw: string) => (t ? (easy ? simplifyChord(t.chord(raw)) : t.chord(raw)) : raw),
+    [t, easy],
+  );
+  // For a simplified chord: the chord it stands in for.
+  const chordFrom = useMemo(
+    () => (raw: string) => {
+      if (!t || !easy) return undefined;
+      const full = t.chord(raw);
+      return simplifyChord(full) !== full ? full : undefined;
+    },
+    [t, easy],
+  );
   // Every chord in the song, in the current key, each once.
   const shownChords = useMemo(
-    () => (song && t ? [...new Set(song.chords.map(t.chord))].filter((c) => /^[A-G]/.test(c)) : []),
-    [song, t],
+    () => (song ? [...new Set(song.chords.map(chordFn))].filter((c) => /^[A-G]/.test(c)) : []),
+    [song, chordFn],
   );
   const [loop, setLoop] = useState<number | null>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -180,8 +201,9 @@ export default function SongPage() {
       ? `Key ${t.key} (from ${t.originalKey})`
       : `Key ${t.key}${t.keyIsGuess ? ' (guessed)' : ''}`
     : undefined;
+  const soundsIn = capo ? transposer(m.key, song.chords, steps + capo).key : undefined;
   const facts = [
-    keyText,
+    capo ? `Capo ${capo} · shapes in ${t.key ?? '?'} · sounds in ${soundsIn ?? '?'}` : keyText,
     m.capo && `Capo ${m.capo}`,
     m.tempo && `${m.tempo} BPM`,
     m.time,
@@ -292,8 +314,19 @@ export default function SongPage() {
           <button className="icon-button" aria-label="Transpose up a half-step" onClick={() => setSteps(nextShift(steps, 1))}>
             <Plus size={18} aria-hidden />
           </button>
-          {steps !== 0 && (
-            <button className="icon-button" aria-label="Back to the original key" onClick={() => setSteps(0)}>
+          <button
+            className={easy || capo || showEasier ? 'chip-button active' : 'chip-button'}
+            aria-expanded={showEasier}
+            onClick={() => setShowEasier(!showEasier)}
+          >
+            <WandSparkles size={16} aria-hidden /> Easier
+          </button>
+          {(steps !== 0 || capo > 0) && (
+            <button
+              className="icon-button"
+              aria-label="Back to the original key"
+              onClick={() => updateSong(song.id, { transpose: 0, capo: undefined })}
+            >
               <RotateCcw size={18} aria-hidden />
             </button>
           )}
@@ -457,6 +490,7 @@ export default function SongPage() {
         </div>
       </div>
 
+      {showEasier && <EasierPanel song={song} onClose={() => setShowEasier(false)} />}
       {showMetronome && (
         <div ref={metronomeRef}>
           <MetronomePanel compact bpm={m.tempo} beats={beatsFromTime(m.time)} />
@@ -478,8 +512,9 @@ export default function SongPage() {
         <SongSheet
           song={song}
           view={view}
-          chord={t.chord}
+          chord={chordFn}
           loop={loop}
+          chordFrom={chordFrom}
           onChord={setPopupChord}
           extras={modes ? shownExtras(modes.pron, modes.trans) : []}
           onWord={setWord}
@@ -491,7 +526,7 @@ export default function SongPage() {
         <PerformanceView
           song={song}
           view={view}
-          chord={t.chord}
+          chord={chordFn}
           extras={modes ? shownExtras(modes.pron, modes.trans) : []}
           onExit={stopPerforming}
         />

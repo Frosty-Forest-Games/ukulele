@@ -3092,3 +3092,35 @@ input[type='password'] {
   min-height: 56px;
   font-size: 1.1rem;
 }
+
+/* ---------- Easier: easy chords, keys and capo ---------- */
+.chord.easy {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.easier-panel h3 {
+  font-size: 1rem;
+  margin: 16px 0 6px;
+}
+
+.easier-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.easier-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.easier-chords {
+  font-weight: 700;
+  color: var(--accent);
+  word-spacing: 4px;
+}

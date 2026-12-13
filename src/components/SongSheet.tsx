@@ -1,7 +1,8 @@
 // Draws a song: chords above lyrics, lyrics only, or chords only.
-import type { Chunk, LineExtras, Line, Section, Song } from '../lib/song';
-import type { ViewMode } from '../lib/store';
-import { alignLine, type ExtraKind, type WordColumn } from '../lib/pronounce';
+import { createContext, useContext } from "react";
+import type { Chunk, LineExtras, Line, Section, Song } from "../lib/song";
+import type { ViewMode } from "../lib/store";
+import { alignLine, type ExtraKind, type WordColumn } from "../lib/pronounce";
 
 /** A tapped word, with everything known about it. */
 export interface TappedWord {
@@ -10,7 +11,12 @@ export interface TappedWord {
 }
 type OnWord = ((w: TappedWord) => void) | undefined;
 
-const EXTRA_CLASS: Record<ExtraKind, string> = { en: 'en', ru: 'ru', meanEn: 'mean-en', meanRu: 'mean-ru' };
+const EXTRA_CLASS: Record<ExtraKind, string> = {
+  en: "en",
+  ru: "ru",
+  meanEn: "mean-en",
+  meanRu: "mean-ru",
+};
 
 type OnChord = ((name: string) => void) | undefined;
 
@@ -22,15 +28,33 @@ interface Props {
   extras?: ExtraKind[]; // pronunciation / translation lines to show, in order
   onWord?: (w: TappedWord) => void; // tapping a word that has pronunciation or meaning
   loop?: number | null; // index of the section being looped
+  chordFrom?: (raw: string) => string | undefined; // for a simplified chord, the chord it replaces
 }
 
 /** A chord name; tappable when onChord is given. */
-function ChordName({ name, onChord }: { name: string; onChord: OnChord }) {
-  if (!onChord) return <span className="chord">{name}</span>;
+function ChordName({
+  name,
+  raw,
+  onChord,
+}: {
+  name: string;
+  raw?: string;
+  onChord: OnChord;
+}) {
+  const from = useContext(ChordFromContext)?.(raw ?? "");
+  const title = from ? `Easy version of ${from}` : undefined;
+  const className = from ? "chord easy" : "chord";
+  if (!onChord)
+    return (
+      <span className={className} title={title}>
+        {name}
+      </span>
+    );
   return (
     <button
       type="button"
-      className="chord"
+      title={title}
+      className={className}
       onClick={(e) => {
         e.stopPropagation(); // don't also pause auto-scroll
         onChord(name);
@@ -41,31 +65,75 @@ function ChordName({ name, onChord }: { name: string; onChord: OnChord }) {
   );
 }
 
-export default function SongSheet({ song, view, chord, onChord, extras = [], onWord, loop }: Props) {
+const ChordFromContext = createContext<
+  ((raw: string) => string | undefined) | undefined
+>(undefined);
+
+export default function SongSheet({
+  song,
+  view,
+  chord,
+  onChord,
+  extras = [],
+  onWord,
+  loop,
+  chordFrom,
+}: Props) {
   return (
-    <div className={`sheet view-${view}`}>
-      {song.sections.map((section, i) => {
-        if (view === 'chords-only')
+    <ChordFromContext.Provider value={chordFrom}>
+      <div className={`sheet view-${view}`}>
+        {song.sections.map((section, i) => {
+          if (view === "chords-only")
+            return (
+              <ChordsOnlySection
+                key={i}
+                index={i}
+                looping={loop === i}
+                section={section}
+                chord={chord}
+                onChord={onChord}
+              />
+            );
+          if (
+            view === "lyrics" &&
+            !section.lines.some((l) => l.kind === "lyric")
+          )
+            return null;
+          // Tabs only in the "Chords + tabs" view.
+          if (section.kind === "tab" && view !== "tabs") return null;
           return (
-            <ChordsOnlySection key={i} index={i} looping={loop === i} section={section} chord={chord} onChord={onChord} />
+            <section
+              key={i}
+              data-section={i}
+              className={`sheet-section kind-${section.kind}${loop === i ? " looping" : ""}`}
+            >
+              {section.label && (
+                <h2 className="section-label">{section.label}</h2>
+              )}
+              {section.kind === "tab" ? (
+                <pre className="tab">
+                  {section.lines
+                    .map((l) => (l.kind === "tab" ? l.text : ""))
+                    .join("\n")}
+                </pre>
+              ) : (
+                section.lines.map((line, j) => (
+                  <SheetLine
+                    key={j}
+                    line={line}
+                    view={view}
+                    chord={chord}
+                    onChord={onChord}
+                    shown={extras}
+                    onWord={onWord}
+                  />
+                ))
+              )}
+            </section>
           );
-        if (view === 'lyrics' && !section.lines.some((l) => l.kind === 'lyric')) return null;
-        // Tabs only in the "Chords + tabs" view.
-        if (section.kind === 'tab' && view !== 'tabs') return null;
-        return (
-          <section key={i} data-section={i} className={`sheet-section kind-${section.kind}${loop === i ? ' looping' : ''}`}>
-            {section.label && <h2 className="section-label">{section.label}</h2>}
-            {section.kind === 'tab' ? (
-              <pre className="tab">{section.lines.map((l) => (l.kind === 'tab' ? l.text : '')).join('\n')}</pre>
-            ) : (
-              section.lines.map((line, j) => (
-                <SheetLine key={j} line={line} view={view} chord={chord} onChord={onChord} shown={extras} onWord={onWord} />
-              ))
-            )}
-          </section>
-        );
-      })}
-    </div>
+        })}
+      </div>
+    </ChordFromContext.Provider>
   );
 }
 
@@ -85,21 +153,23 @@ function SheetLine({
   onWord: OnWord;
 }) {
   switch (line.kind) {
-    case 'comment':
+    case "comment":
       return <p className="sheet-comment">{line.text}</p>;
-    case 'chords':
-      if (view === 'lyrics') return null;
+    case "chords":
+      if (view === "lyrics") return null;
       return (
         <p className="chord-only">
           {line.chords.map((c, i) => (
-            <ChordName key={i} name={chord(c)} onChord={onChord} />
+            <ChordName key={i} name={chord(c)} raw={c} onChord={onChord} />
           ))}
         </p>
       );
-    case 'tab':
-      return view === 'tabs' ? <pre className="tab">{line.text}</pre> : null;
-    case 'lyric': {
-      const showChords = (view === 'chords' || view === 'tabs') && line.chunks.some((c) => c.chord);
+    case "tab":
+      return view === "tabs" ? <pre className="tab">{line.text}</pre> : null;
+    case "lyric": {
+      const showChords =
+        (view === "chords" || view === "tabs") &&
+        line.chunks.some((c) => c.chord);
       const hasExtras = Object.values(line.extras).some(Boolean);
       if (hasExtras) {
         const aligned = alignLine(line.chunks, line.extras);
@@ -119,11 +189,15 @@ function SheetLine({
       }
       return (
         <div className="lyric-block">
-          <div className={showChords ? 'lyric-line with-chords' : 'lyric-line'}>
+          <div className={showChords ? "lyric-line with-chords" : "lyric-line"}>
             {showChords ? (
-              <ChordedLyric chunks={line.chunks} chord={chord} onChord={onChord} />
+              <ChordedLyric
+                chunks={line.chunks}
+                chord={chord}
+                onChord={onChord}
+              />
             ) : (
-              line.chunks.map((c) => c.text).join('')
+              line.chunks.map((c) => c.text).join("")
             )}
           </div>
         </div>
@@ -157,11 +231,11 @@ function AlignedLyric({
   const alignedRows = rows.filter((k) => !aligned.whole[k]);
   return (
     <div className="lyric-block">
-      <div className={showChords ? 'aligned-line with-chords' : 'aligned-line'}>
+      <div className={showChords ? "aligned-line with-chords" : "aligned-line"}>
         {aligned.columns.map((col, i) => (
           <span key={i} className="wcol" data-word={col.word}>
             <span
-              className={onWord ? 'wword tappable' : 'wword'}
+              className={onWord ? "wword tappable" : "wword"}
               onClick={
                 onWord
                   ? (e) => {
@@ -174,12 +248,23 @@ function AlignedLyric({
               {showChords
                 ? col.pieces.map((p, k) => (
                     // A piece followed by more of the same word gets the joining dash.
-                    <span key={k} className={k < col.pieces.length - 1 && p.text ? 'chunk mid-word' : 'chunk'}>
+                    <span
+                      key={k}
+                      className={
+                        k < col.pieces.length - 1 && p.text
+                          ? "chunk mid-word"
+                          : "chunk"
+                      }
+                    >
                       {p.chord !== undefined ? (
-                        <ChordName name={chord(p.chord)} onChord={onChord} />
+                        <ChordName
+                          name={chord(p.chord)}
+                          raw={p.chord}
+                          onChord={onChord}
+                        />
                       ) : (
                         <span className="chord chord-empty" aria-hidden>
-                          {'\u00a0'}
+                          {"\u00a0"}
                         </span>
                       )}
                       <span className="lyric-row">
@@ -191,7 +276,7 @@ function AlignedLyric({
             </span>
             {alignedRows.map((k) => (
               <span key={k} className={`wx extra extra-${EXTRA_CLASS[k]}`}>
-                {col.extras[k] ?? '\u00a0'}
+                {col.extras[k] ?? "\u00a0"}
               </span>
             ))}
           </span>
@@ -228,17 +313,21 @@ function ChordedLyric({
         // When a chord is wider than the letters under it in the middle of a
         // word ("depa|rte|d"), a thin dash bridges the gap so it reads as one word.
         const next = chunks[k + 1];
-        const prevText = chunks[k - 1]?.text ?? '';
+        const prevText = chunks[k - 1]?.text ?? "";
         const midWord =
           !!next &&
           /^\S/.test(next.text) &&
           (chunk.text ? /\S$/.test(chunk.text) && !rest : /\S$/.test(prevText));
         return (
           <span key={k}>
-            <span className={midWord ? 'chunk mid-word' : 'chunk'}>
-              <ChordName name={chord(chunk.chord)} onChord={onChord} />
+            <span className={midWord ? "chunk mid-word" : "chunk"}>
+              <ChordName
+                name={chord(chunk.chord)}
+                raw={chunk.chord}
+                onChord={onChord}
+              />
               <span className="lyric-row">
-                <span className="lyric">{first || ' '}</span>
+                <span className="lyric">{first || " "}</span>
               </span>
             </span>
             {rest}
@@ -266,27 +355,31 @@ function ChordsOnlySection({
   const rows: string[][] = [];
   for (const line of section.lines) {
     const names =
-      line.kind === 'lyric'
+      line.kind === "lyric"
         ? line.chunks.flatMap((c) => (c.chord ? [c.chord] : []))
-        : line.kind === 'chords'
+        : line.kind === "chords"
           ? line.chords
           : [];
-    if (names.length) rows.push(names.map(chord));
+    if (names.length) rows.push(names);
   }
   if (!rows.length) return null;
   const folded: { chords: string[]; times: number }[] = [];
   for (const row of rows) {
     const last = folded[folded.length - 1];
-    if (last && last.chords.join(' ') === row.join(' ')) last.times++;
+    if (last && last.chords.map(chord).join(" ") === row.map(chord).join(" "))
+      last.times++;
     else folded.push({ chords: row, times: 1 });
   }
   return (
-    <section data-section={index} className={`sheet-section kind-${section.kind}${looping ? ' looping' : ''}`}>
+    <section
+      data-section={index}
+      className={`sheet-section kind-${section.kind}${looping ? " looping" : ""}`}
+    >
       {section.label && <h2 className="section-label">{section.label}</h2>}
       {folded.map((r, i) => (
         <p key={i} className="chord-only">
           {r.chords.map((c, j) => (
-            <ChordName key={j} name={c} onChord={onChord} />
+            <ChordName key={j} name={chord(c)} raw={c} onChord={onChord} />
           ))}
           {r.times > 1 && <span className="times">×{r.times}</span>}
         </p>
