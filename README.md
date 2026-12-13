@@ -21,3 +21,16 @@ for the lyric line above them. Artist details go in `songs/artists.json`.
 - `npm test`: check the song reader
 - `npx playwright test`: check the app in a browser at phone and computer size (run `npm run build` first)
 - Pushing to `main` publishes the app to GitHub Pages automatically (`.github/workflows/deploy.yml`).
+
+## Songs added or edited in the app
+
+Songs added with **Add a song** and chord edits are saved on the device. To make them part of the app
+everywhere: in the app, **More → Backup → Save a backup**, then run
+
+```
+node scripts/apply-backup.ts path/to/the-uke-backup-YYYY-MM-DD.json --dry-run   # see what would change
+node scripts/apply-backup.ts path/to/the-uke-backup-YYYY-MM-DD.json
+```
+
+New songs become files in `songs/` (existing files are never replaced), edited songs replace their file,
+and new artists are added to `songs/artists.json`.
