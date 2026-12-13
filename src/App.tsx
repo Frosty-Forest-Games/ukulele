@@ -41,7 +41,7 @@ export default function App() {
       <nav className="nav" aria-label="Main">
         <div className="nav-brand">
           <img src={`${import.meta.env.BASE_URL}icon-192.png`} alt="" width={36} height={36} />
-          <span>Ukulele</span>
+          <span>The Uke</span>
         </div>
         {SECTIONS.map(({ to, label, icon: Icon }) => (
           <NavLink

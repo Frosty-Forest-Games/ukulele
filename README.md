@@ -1,6 +1,6 @@
-# Ukulele Songbook
+# The Uke
 
-A personal ukulele songbook and practice app. It works in a computer browser and on a phone,
+The Uke is a personal ukulele songbook and practice app. It works in a computer browser and on a phone,
 can be added to the phone's home screen, and works offline. The full plan is in
 [docs/UKULELE_APP_SPEC.md](docs/UKULELE_APP_SPEC.md).
 

@@ -23,9 +23,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.png', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Ukulele Songbook',
-        short_name: 'Ukulele',
-        description: 'Personal ukulele songbook and practice app',
+        name: 'The Uke',
+        short_name: 'The Uke',
+        description: 'The Uke: personal ukulele songbook and practice app',
         lang: 'en',
         start_url: '/ukulele/',
         scope: '/ukulele/',
