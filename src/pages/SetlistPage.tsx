@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowDown, ArrowLeft, ArrowUp, Pencil, Play, Plus, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, Pencil, Play, Plus, Printer, Trash2, X } from 'lucide-react';
 import { useLibrary } from '../lib/library';
 import {
   addToSetlist,
@@ -87,6 +87,11 @@ export default function SetlistPage() {
         {present.length > 0 && (
           <Link className="button" to={setlistSongPath(id, present[0])}>
             <Play size={18} aria-hidden /> Play through
+          </Link>
+        )}
+        {present.length > 0 && (
+          <Link className="chip-button" to={`/setlist/${id}/print`}>
+            <Printer size={16} aria-hidden /> Print
           </Link>
         )}
         <button

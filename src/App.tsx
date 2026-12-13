@@ -12,6 +12,7 @@ import ComingSoon from './pages/ComingSoon';
 import MorePage from './pages/MorePage';
 import SetlistsPage from './pages/SetlistsPage';
 import SetlistPage from './pages/SetlistPage';
+import PrintPage from './pages/PrintPage';
 import PracticePage from './pages/PracticePage';
 import UpdateBanner from './components/UpdateBanner';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -87,6 +88,8 @@ export default function App() {
           <Route path="/more" element={<MorePage />} />
           <Route path="/setlists" element={<SetlistsPage />} />
           <Route path="/setlist/:id" element={<SetlistPage />} />
+          <Route path="/song/:id/print" element={<PrintPage kind="song" />} />
+          <Route path="/setlist/:id/print" element={<PrintPage kind="setlist" />} />
           <Route path="*" element={<ComingSoon title="Page not found" items={[]} />} />
         </Routes>
         </ErrorBoundary>

@@ -122,3 +122,22 @@ export function easierOptions(
     capos: capos.filter(better).sort(byScore).slice(0, 2),
   };
 }
+
+/** How a song's chords are shown with its saved key, capo and easy-chords choices. */
+export function songChords(
+  song: { meta: { key?: string }; chords: string[] },
+  state: { transpose?: number; easy?: boolean; capo?: number } | undefined,
+) {
+  const steps = state?.transpose ?? 0;
+  const capo = state?.capo ?? 0;
+  const easy = !!state?.easy;
+  const t = transposer(song.meta.key, song.chords, steps);
+  const chord = (raw: string) => (easy ? simplifyChord(t.chord(raw)) : t.chord(raw));
+  const chordFrom = (raw: string) => {
+    if (!easy) return undefined;
+    const full = t.chord(raw);
+    return simplifyChord(full) !== full ? full : undefined;
+  };
+  const soundsIn = capo ? transposer(song.meta.key, song.chords, steps + capo).key : undefined;
+  return { t, steps, capo, easy, chord, chordFrom, soundsIn };
+}

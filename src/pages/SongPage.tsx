@@ -5,6 +5,7 @@ import {
   Columns2,
   Maximize2,
   Timer,
+  Printer,
   WandSparkles,
   Hourglass,
   Square,
@@ -266,6 +267,9 @@ export default function SongPage() {
           </button>
           <SpotifyButton url={m.spotify} search={`${m.title} ${m.artist}`} />
           <SetlistMenuButton songId={song.id} />
+          <Link className="chip-button" to={`/song/${encodeURIComponent(song.id)}/print`}>
+            <Printer size={16} aria-hidden /> Print
+          </Link>
           <Link className="chip-button" to={`/song/${encodeURIComponent(song.id)}/edit`}>
             <Pencil size={16} aria-hidden /> Edit
           </Link>

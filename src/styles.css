@@ -3124,3 +3124,133 @@ input[type='password'] {
   color: var(--accent);
   word-spacing: 4px;
 }
+
+/* ---------- Print page ---------- */
+.print-controls {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.print-controls .button {
+  gap: 6px;
+}
+
+.print-cover h1 {
+  margin-bottom: 12px;
+}
+
+.print-cover ol {
+  font-size: 1.1rem;
+  line-height: 1.8;
+}
+
+.print-song {
+  margin-bottom: 32px;
+}
+
+.print-song h1 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.print-sub {
+  margin: 2px 0 10px;
+  color: var(--muted);
+}
+
+.print-chords {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.print-chords li {
+  display: grid;
+  justify-items: center;
+  width: 62px;
+}
+
+.print-chords svg {
+  width: 100%;
+  height: auto;
+}
+
+.print-chord-name {
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.print-page .sheet .chord {
+  color: var(--chord);
+}
+
+@media print {
+  @page {
+    margin: 14mm 12mm;
+  }
+
+  :root {
+    --bg: #fff;
+    --surface: #fff;
+    --text: #000;
+    --muted: #444;
+    --chord: #000;
+    --accent: #000;
+    --line: #999;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #000;
+  }
+
+  .nav,
+  .update-banner,
+  .sync-banner,
+  .print-controls {
+    display: none !important;
+  }
+
+  .main {
+    padding: 0 !important;
+    margin-left: 0 !important;
+  }
+
+  .page {
+    max-width: none;
+  }
+
+  .print-page {
+    font-size: 11pt;
+  }
+
+  .print-cover {
+    break-after: page;
+  }
+
+  .print-song + .print-song {
+    break-before: page;
+  }
+
+  .print-chords li,
+  .sheet-section .line,
+  .lyric-line,
+  .chord-only {
+    break-inside: avoid;
+  }
+
+  .print-page .sheet .chord {
+    font-weight: 700;
+  }
+
+  .sheet-section h2,
+  .section-label {
+    break-after: avoid;
+  }
+}
