@@ -45,7 +45,10 @@ export default function SyncCard() {
             </li>
             <li>Name: The Uke sync. Expiration: the longest offered (or No expiration).</li>
             <li>Repository access: Only select repositories → ukulele-data.</li>
-            <li>Permissions → Repository permissions → Contents: Read and write.</li>
+            <li>
+              Permissions: click "Add permissions", type "con" and tick Contents. Then, next to Contents in the list,
+              change "Read-only" to "Read and write". (Metadata: Read-only may be added by itself; that's fine.)
+            </li>
             <li>Press Generate, then copy the key (it starts with github_pat_). GitHub shows it only once.</li>
           </ol>
           <p className="small muted">
