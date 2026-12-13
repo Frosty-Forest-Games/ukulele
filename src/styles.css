@@ -1013,3 +1013,58 @@ input[type='search'] {
     font-size: inherit;
   }
 }
+
+/* ---------- Chord diagrams ---------- */
+.chord-diagram {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+.cd-fret,
+.cd-string {
+  stroke: var(--muted);
+  stroke-width: 1.2;
+}
+
+.cd-nut {
+  stroke: var(--text);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.cd-open {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+
+.cd-muted {
+  fill: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.cd-dot {
+  fill: var(--chord);
+}
+
+.cd-finger {
+  fill: var(--bg);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.cd-basefret {
+  fill: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.cd-name {
+  fill: var(--muted);
+  font-size: 9px;
+  font-weight: 600;
+}
