@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useOfflineReady } from '../lib/offline';
 import { InstrumentSettings } from './ChordsPage';
 import BackupCard from '../components/BackupCard';
+import SyncCard from '../components/SyncCard';
 import { DEFAULT_SETTINGS, updateSettings, useDeviceData, type Theme } from '../lib/store';
 
 const THEMES: { value: Theme; label: string }[] = [
@@ -55,6 +56,7 @@ export default function MorePage() {
         </p>
         <p className="muted small">Paste a song from a chords website or a song file.</p>
       </div>
+      <SyncCard />
       <BackupCard />
       <div className="card">
         <h2>Offline use</h2>

@@ -2008,3 +2008,73 @@ button:disabled {
 .backup-buttons .button {
   gap: 6px;
 }
+
+/* ---------- Sync ---------- */
+.sync-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sync-card [role='status'] svg {
+  vertical-align: -2px;
+}
+
+.sync-help {
+  margin: 8px 0 4px;
+}
+
+.sync-help summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.sync-help ol {
+  padding-left: 1.3em;
+}
+
+.sync-help li {
+  margin: 4px 0;
+}
+
+.sync-form {
+  margin-top: 12px;
+}
+
+input[type='password'] {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  min-height: 44px;
+  padding: 0 10px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.setup-code {
+  margin-top: 12px;
+}
+
+.setup-code-row {
+  display: flex;
+  gap: 8px;
+}
+
+.setup-code-row input {
+  flex: 1;
+  min-width: 0;
+  font-family: ui-monospace, monospace;
+  font-size: 0.8rem;
+}
+
+.sync-banner {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, #b3261e 12%, var(--surface));
+  border: 1px solid color-mix(in srgb, #b3261e 40%, var(--line));
+  font-size: 0.9rem;
+}

@@ -6,6 +6,10 @@ import type { TuningId } from './voicings';
 export type Status = 'unlearned' | 'learning' | 'learned' | 'archived';
 export type ViewMode = 'chords' | 'lyrics' | 'chords-only';
 export type Theme = 'system' | 'light' | 'dark';
+/** Pronunciation lines shown under the words. */
+export type PronMode = 'off' | 'en' | 'ru' | 'en+ru';
+/** Translation line shown under the words. */
+export type TransMode = 'off' | 'en' | 'ru';
 
 export const STATUSES: { value: Status; label: string }[] = [
   { value: 'unlearned', label: 'Unlearned' },
@@ -28,6 +32,9 @@ export interface SongState {
   edited?: string;
   /** The owner's own notes for this song. */
   notes?: string;
+  /** Pronunciation and translation switches, when changed for this song. */
+  pron?: PronMode;
+  trans?: TransMode;
 }
 
 export interface Settings {
@@ -41,6 +48,8 @@ export interface Settings {
   preferred: Partial<Record<TuningId, Record<string, string>>>;
   /** Chords the owner can play (chordKey without a bass note). */
   myChords: string[];
+  /** Pronunciation and translation defaults per song language ("es" → …). */
+  langDefaults: Record<string, { pron?: PronMode; trans?: TransMode }>;
 }
 
 export interface DeviceData {
@@ -60,6 +69,7 @@ export const DEFAULT_SETTINGS: Settings = {
   chordSectionOpen: true,
   preferred: {},
   myChords: [],
+  langDefaults: {},
 };
 export const DEFAULT_SCROLL_SPEED = 5;
 
@@ -99,7 +109,8 @@ function save(next: DeviceData) {
   listeners.forEach((l) => l());
 }
 
-function subscribe(listener: () => void) {
+/** Called after every change to the data (used by syncing). */
+export function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }

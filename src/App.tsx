@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { BookOpen, Home, Music, Timer, Menu } from 'lucide-react';
 import HomePage from './pages/HomePage';
 import LibraryPage from './pages/LibraryPage';
@@ -15,6 +15,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 import { markSeen, useDeviceData } from './lib/store';
 import { useApplyTheme } from './lib/theme';
 import { allSongIds } from './lib/library';
+import { useSyncStatus } from './lib/syncClient';
 
 const SECTIONS = [
   { to: '/', label: 'Home', icon: Home },
@@ -29,6 +30,7 @@ export default function App() {
   const { settings } = data;
   useApplyTheme(settings.theme);
   const { pathname } = useLocation();
+  const sync = useSyncStatus();
 
   // Note when each song was first seen on this device (for "recently added").
   const ids = allSongIds(data).join('\n');
@@ -64,6 +66,11 @@ export default function App() {
       </nav>
       <main className="main">
         <UpdateBanner />
+        {sync.state === 'error' && pathname !== '/more' && (
+          <p className="sync-banner" role="alert">
+            Sync stopped: {sync.message} <Link to="/more">Open sync settings</Link>
+          </p>
+        )}
         <ErrorBoundary key={pathname}>
         <Routes>
           <Route path="/" element={<HomePage />} />
