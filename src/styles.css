@@ -1253,3 +1253,250 @@ button.chord:hover {
   text-align: center;
   margin: 4px 0 0;
 }
+
+/* ---------- Chords page ---------- */
+.instrument-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  margin: 0 0 14px;
+}
+
+.instrument-settings label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.instrument-settings .check input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+}
+
+.chord-search {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.chord-search input {
+  flex: 1;
+  min-width: 0;
+}
+
+.error-text {
+  color: #b3261e;
+  margin: 0 0 8px;
+}
+
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0;
+}
+
+.pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  min-width: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pick[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+/* On phones each picker is one row you can swipe, so the chord stays in view. */
+@media (max-width: 767px) {
+  .chord-picker {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: 8px -16px;
+    padding: 0 16px;
+    scrollbar-width: none;
+  }
+
+  .chord-picker::-webkit-scrollbar {
+    display: none;
+  }
+
+  .chord-picker .pick {
+    flex-shrink: 0;
+  }
+}
+
+.pick.more {
+  color: var(--accent);
+  border-style: dashed;
+}
+
+.chord-detail-head h2 {
+  margin: 18px 0 0;
+  font-size: 2rem;
+  color: var(--chord);
+}
+
+.chord-detail-head p {
+  margin: 0;
+}
+
+.chord-detail-head .my-chord-check {
+  justify-content: flex-start;
+}
+
+.versions {
+  list-style: none;
+  margin: 0;
+  padding: 4px 2px 12px;
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+
+.version {
+  flex: 0 0 140px;
+  scroll-snap-align: start;
+  padding: 8px 8px 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.version.current {
+  border-color: var(--accent);
+}
+
+.version-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 22px;
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.version-actions {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+
+.icon-button.star {
+  color: var(--muted);
+}
+
+.icon-button.star.on {
+  color: #d99a00;
+}
+
+.sub-heading {
+  margin-top: 22px;
+}
+
+.chord-card.mine {
+  position: relative;
+}
+
+.chord-card.mine a {
+  text-decoration: none;
+}
+
+.chord-card .remove {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 32px;
+  min-height: 32px;
+  color: var(--muted);
+}
+
+.playable-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #dcefd6;
+  color: #2f6420;
+  white-space: nowrap;
+}
+
+:root[data-theme='dark'] .playable-badge {
+  background: #23401b;
+  color: #b9e3a8;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .playable-badge {
+    background: #23401b;
+    color: #b9e3a8;
+  }
+}
+
+.patterns {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.pattern {
+  display: grid;
+  gap: 2px 4px;
+  max-width: 420px;
+  text-align: center;
+}
+
+.slot {
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.slot-d {
+  color: var(--accent);
+}
+
+.slot-u {
+  color: var(--extra-en);
+}
+
+.slot-miss {
+  color: var(--muted);
+}
+
+.beat {
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.beat.and {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.tab-guide li {
+  margin-bottom: 8px;
+}
+
+.tab-guide .tab {
+  font-size: 1rem;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  margin-bottom: 12px;
+}

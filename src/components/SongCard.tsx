@@ -4,6 +4,7 @@ import { Heart, MoreHorizontal } from 'lucide-react';
 import type { Song } from '../lib/song';
 import { artistPath } from '../lib/library';
 import { statusOf, useDeviceData } from '../lib/store';
+import { isPlayable } from '../lib/search';
 import { DifficultyDots, LanguageBadge, StatusBadge } from './SongBits';
 import SongMenu from './SongMenu';
 
@@ -81,6 +82,11 @@ export default function SongCard({ song, showArtist = true }: { song: Song; show
       </div>
       <div className="song-card-side">
         <StatusBadge status={statusOf(state)} />
+        {isPlayable(song, data) && (
+          <span className="playable-badge" title="You can play every chord in this song">
+            ✓ playable
+          </span>
+        )}
         {state?.favorite && <Heart size={16} className="fav-icon" aria-label="Favorite" fill="currentColor" />}
         <LanguageBadge code={song.meta.language} />
         <DifficultyDots level={song.meta.difficulty} />

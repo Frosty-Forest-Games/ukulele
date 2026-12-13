@@ -1,6 +1,8 @@
 // Search, filters and sorting for the song list.
 import type { Song } from './song';
 import { statusOf, type DeviceData, type Status } from './store';
+import { allPlayable } from './chordPrefs';
+import { transposer } from './chords';
 
 /** Lower-case and without accents, so "cancion" finds "Canción" and "ё" matches "е". */
 export function normalize(text: string): string {
@@ -38,6 +40,8 @@ export interface Filters {
   hasTabs?: boolean;
   key?: string;
   tag?: string;
+  /** Only songs whose chords are all in "My chords". */
+  playable?: boolean;
   sort?: SortBy;
 }
 
@@ -51,6 +55,12 @@ function haystack(song: Song): string {
     searchText.set(song, text);
   }
   return text;
+}
+
+/** True when every chord of the song, in its current key, is one of "My chords". */
+export function isPlayable(song: Song, data: DeviceData): boolean {
+  const t = transposer(song.meta.key, song.chords, data.songs[song.id]?.transpose ?? 0);
+  return allPlayable(song.chords.map(t.chord), data);
 }
 
 export function hasTabs(song: Song): boolean {
@@ -94,7 +104,8 @@ export function filterSongs(songs: Song[], f: Filters, data: DeviceData): Song[]
       (!f.difficulty || s.meta.difficulty === f.difficulty) &&
       (!f.hasTabs || hasTabs(s)) &&
       (!f.key || s.meta.key === f.key) &&
-      (!f.tag || s.meta.tags.includes(f.tag)),
+      (!f.tag || s.meta.tags.includes(f.tag)) &&
+      (!f.playable || isPlayable(s, data)),
   );
 
   // "Recent" is always newest first, unless another sort is chosen.

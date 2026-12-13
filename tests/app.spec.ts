@@ -290,6 +290,75 @@ test('a version for one song only', async ({ page }) => {
   await expect(page.getByRole('dialog').getByText(/^2 of \d+/)).toBeVisible();
 });
 
+test('chord library: pick root and type, or type a name', async ({ page }) => {
+  await page.goto('./#/chords');
+  await expect(page.getByRole('heading', { level: 2, name: 'C', exact: true })).toBeVisible();
+  await expect(page.getByText('C major = C E G')).toBeVisible();
+  await page.getByRole('group', { name: 'Root note' }).getByRole('button', { name: 'A#/Bb' }).click();
+  await page.getByRole('group', { name: 'Chord type' }).getByRole('button', { name: 'm7', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Bbm7' })).toBeVisible();
+  await expect(page.getByText('Bb m7 = Bb Db F Ab')).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Type a chord name' }).fill('Fmaj7');
+  await page.getByRole('button', { name: 'Show' }).click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Fmaj7' })).toBeVisible();
+  expect(await page.locator('.version').count()).toBeGreaterThan(3);
+  await page.getByRole('searchbox', { name: 'Type a chord name' }).fill('hello');
+  await page.getByRole('button', { name: 'Show' }).click();
+  await expect(page.getByText(`can't read "hello"`)).toBeVisible();
+});
+
+test('star a version in the library: songs use it', async ({ page }) => {
+  await page.goto('./#/chords?c=Am');
+  await page.getByRole('button', { name: 'Make version 3 preferred' }).click();
+  await expect(page.getByRole('button', { name: 'Version 3 is preferred' })).toBeVisible();
+  const label = await page.locator('.version').nth(2).locator('.chord-diagram').getAttribute('aria-label');
+  await page.goto('./#/song/departed');
+  await expect(chordCard(page, 'Am').locator('.chord-diagram')).toHaveAttribute(
+    'aria-label',
+    label!.replace('Am chord: ', ''),
+  );
+});
+
+test('my chords make songs playable', async ({ page }) => {
+  await page.goto('./#/chords?tab=mine');
+  await expect(page.getByText('No chords ticked yet.')).toBeVisible();
+  // Tick every chord The Man With The Skeleton Arms uses.
+  for (const name of ['F', 'C', 'Dm']) {
+    await page.getByRole('button', { name, exact: true }).click();
+  }
+  for (const name of ['Gm', 'A#']) {
+    await page.goto(`./#/chords?c=${encodeURIComponent(name)}`);
+    await page.getByLabel('I can play this chord').check();
+  }
+  await page.goto('./#/chords?tab=mine');
+  await page.getByRole('link', { name: 'Songs you can play now: 1' }).click();
+  await expect(page.locator('.song-card .song-title')).toHaveText(['The Man With The Skeleton Arms']);
+  await expect(page.locator('.song-card .playable-badge')).toHaveText('✓ playable');
+});
+
+test('tuning and left-handed redraw the diagrams', async ({ page }) => {
+  await page.goto('./#/chords?c=G');
+  const first = page.locator('.version').first().locator('.chord-diagram');
+  await expect(first).toHaveAttribute('aria-label', 'G chord: G open, C 2nd fret, E 3rd fret, A 2nd fret');
+  await page.getByLabel('Tuning').selectOption('baritone');
+  await expect(first).toHaveAttribute('aria-label', 'G chord: D open, G open, B open, E 3rd fret');
+  const xBefore = await first.locator('.cd-name').first().getAttribute('x');
+  await page.getByLabel('Left-handed').check();
+  const xAfter = await first.locator('.cd-name').first().getAttribute('x');
+  expect(Number(xAfter)).toBeGreaterThan(Number(xBefore));
+  // The setting is shared with More → Settings.
+  await page.goto('./#/more');
+  await expect(page.getByLabel('Tuning')).toHaveValue('baritone');
+  await expect(page.getByLabel('Left-handed')).toBeChecked();
+});
+
+test('strumming patterns and tab guide', async ({ page }) => {
+  await page.goto('./#/chords?tab=strum');
+  await expect(page.getByRole('heading', { name: /Island strum/ })).toBeVisible();
+  await page.getByRole('tab', { name: 'Reading tabs' }).click();
+  await expect(page.getByText('A tab shows exactly which string and fret to play', { exact: false })).toBeVisible();
+});
+
 test('works offline after the first visit', async ({ page, context }) => {
   await page.goto('./');
   await page.evaluate(() => navigator.serviceWorker.ready);

@@ -28,11 +28,12 @@ function readFilters(p: URLSearchParams): Filters {
     hasTabs: p.get('tabs') === '1' || undefined,
     key: p.get('key') ?? undefined,
     tag: p.get('tag') ?? undefined,
+    playable: p.get('play') === '1' || undefined,
     sort: (p.get('sort') as SortBy) ?? undefined,
   };
 }
 
-const FILTER_PARAMS = ['artist', 'lang', 'diff', 'tabs', 'key', 'tag'];
+const FILTER_PARAMS = ['artist', 'lang', 'diff', 'tabs', 'key', 'tag', 'play'];
 
 export default function LibraryPage() {
   const [params, setParams] = useSearchParams();
@@ -173,6 +174,14 @@ export default function LibraryPage() {
                   onChange={(e) => set('tabs', e.target.checked ? '1' : undefined)}
                 />
                 <span>Has tabs</span>
+              </label>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={!!f.playable}
+                  onChange={(e) => set('play', e.target.checked ? '1' : undefined)}
+                />
+                <span>Playable with my chords</span>
               </label>
               <label>
                 <span>Sort by</span>

@@ -5,6 +5,7 @@ import HomePage from './pages/HomePage';
 import LibraryPage from './pages/LibraryPage';
 import SongPage from './pages/SongPage';
 import ArtistPage from './pages/ArtistPage';
+import ChordsPage from './pages/ChordsPage';
 import ComingSoon from './pages/ComingSoon';
 import MorePage from './pages/MorePage';
 import UpdateBanner from './components/UpdateBanner';
@@ -76,15 +77,7 @@ export default function App() {
               />
             }
           />
-          <Route
-            path="/chords"
-            element={
-              <ComingSoon
-                title="Chords"
-                items={[['Chord library with neck diagrams, My chords, tunings', 3]]}
-              />
-            }
-          />
+          <Route path="/chords" element={<ChordsPage />} />
           <Route path="/more" element={<MorePage />} />
           <Route path="*" element={<ComingSoon title="Page not found" items={[]} />} />
         </Routes>
