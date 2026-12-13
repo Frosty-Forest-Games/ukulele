@@ -240,10 +240,10 @@ export default function SongPage() {
             {facts.join(' · ')}
           </p>
         )}
-        {practised > 0 && <p className="muted small song-origin">Practised {formatDuration(practised)} in all</p>}
+        {practised > 0 && <p className="muted small song-origin">Practiced {formatDuration(practised)} in all</p>}
         {(isEdited(song.id, data) || isUserSong(song.id, data)) && (
           <p className="muted small song-origin">
-            {isUserSong(song.id, data) ? 'Added in the app on this device' : 'Edited on this device'}
+            {isUserSong(song.id, data) ? 'Added in the app' : 'Edited in the app'}
           </p>
         )}
         <div className="song-actions">
@@ -364,7 +364,7 @@ export default function SongPage() {
             </button>
           ) : (
             <button className="chip-button" onClick={timer.start} title="Time your practice">
-              <Hourglass size={16} aria-hidden /> Practise
+              <Hourglass size={16} aria-hidden /> Practice
             </button>
           )}
         </div>
@@ -569,7 +569,7 @@ function SongNotes({ id, notes }: { id: string; notes: string }) {
           updateSong(id, { notes: e.target.value || undefined });
         }}
       />
-      <p className="muted small">Saved on this device as you type.</p>
+      <p className="muted small">Saved as you type.</p>
     </section>
   );
 }

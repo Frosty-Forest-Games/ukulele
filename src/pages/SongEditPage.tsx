@@ -319,7 +319,7 @@ function Editor({ id, start }: { id: string; start: ESong }) {
           )}
         </div>
         <p className="muted small">
-          Changes are saved on this device. To keep them safe or move them to another device, save a backup (More → Backup).
+          Tap Save to keep your changes. With sync on, they show up on your other devices too.
         </p>
       </section>
 

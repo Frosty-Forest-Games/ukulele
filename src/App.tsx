@@ -9,7 +9,7 @@ import SongEditPage from './pages/SongEditPage';
 import ImportPage from './pages/ImportPage';
 import ArtistPage from './pages/ArtistPage';
 import ChordsPage from './pages/ChordsPage';
-import ComingSoon from './pages/ComingSoon';
+import NotFoundPage from './pages/NotFoundPage';
 import MorePage from './pages/MorePage';
 import SetlistsPage from './pages/SetlistsPage';
 import SetlistPage from './pages/SetlistPage';
@@ -62,7 +62,7 @@ export default function App() {
             to={to}
             end={to === '/'}
             className={({ isActive }) =>
-              isActive || (to === '/library' && /^\/(song|artist)\//.test(pathname)) ? 'nav-link active' : 'nav-link'
+              isActive || (to === '/library' && /^\/(song|artist|setlists?|import)(\/|$)/.test(pathname)) ? 'nav-link active' : 'nav-link'
             }
           >
             <Icon aria-hidden size={22} />
@@ -94,7 +94,7 @@ export default function App() {
           <Route path="/setlist/:id" element={<SetlistPage />} />
           <Route path="/song/:id/print" element={<PrintPage kind="song" />} />
           <Route path="/setlist/:id/print" element={<PrintPage kind="setlist" />} />
-          <Route path="*" element={<ComingSoon title="Page not found" items={[]} />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
         </ErrorBoundary>
       </main>

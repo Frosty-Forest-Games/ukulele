@@ -56,7 +56,7 @@ export default function HomePage() {
           </ul>
         ) : (
           <p className="muted card">
-            Songs you're practising show up here. Open a song and set its status to <strong>Learning</strong>, or use
+            Songs you're practicing show up here. Open a song and set its status to <strong>Learning</strong>, or use
             the ⋯ menu on any song in the Library.
           </p>
         )}

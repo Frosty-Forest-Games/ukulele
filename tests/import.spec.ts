@@ -37,7 +37,7 @@ test('paste a song, check the preview, save it', async ({ page }) => {
 
   await expect(page.getByRole('heading', { level: 1, name: 'Oh Susanna' })).toBeVisible();
   await expect(page).toHaveURL(/#\/song\/oh-susanna$/);
-  await expect(page.getByText('Added in the app on this device')).toBeVisible();
+  await expect(page.getByText('Added in the app')).toBeVisible();
   await expect(page.getByRole('link', { name: /Spotify/ })).toHaveAttribute('href', 'https://open.spotify.com/track/abc');
 
   // In the Library, and its artist page.

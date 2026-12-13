@@ -65,8 +65,9 @@ export default function BackupCard() {
     <div className="card">
       <h2>Backup</h2>
       <p className="small">
-        Your statuses, favorites, notes, chord edits and added songs are saved only on this device. Save a backup to
-        keep them safe or to move them to another phone or computer.
+        A backup is one file with everything: your songs, statuses, favorites, notes, chord edits, setlists and practice
+        log. Sync already copies all of this between your devices; a backup is an extra safety net. Save one now and then
+        and keep it somewhere safe.
       </p>
       <p className="muted small" data-testid="backup-summary">
         On this device: {describeCounts(counts)}.{last && ` Last backup: ${last}.`}

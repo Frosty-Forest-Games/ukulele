@@ -8,7 +8,7 @@ test('the practice timer on a song page adds time to the log', async ({ page }) 
   await page.goto('./');
   await page.evaluate(() => localStorage.clear());
   await page.goto('./#/song/departed');
-  await page.getByRole('button', { name: 'Practise' }).click();
+  await page.getByRole('button', { name: 'Practice', exact: true }).click();
   await page.clock.fastForward('02:05');
   await expect(page.getByTestId('practice-elapsed')).toHaveText('2:05');
   await page.getByRole('button', { name: 'Stop practice timer' }).click();
@@ -17,7 +17,7 @@ test('the practice timer on a song page adds time to the log', async ({ page }) 
     .filter(([k]) => k.includes('|departed|'))
     .reduce((s, [, v]) => s + v, 0);
   expect(Math.round(total)).toBe(125);
-  await expect(page.getByText('Practised 2 min in all')).toBeVisible();
+  await expect(page.getByText('Practiced 2 min in all')).toBeVisible();
 });
 
 test('the Log tab shows the streak, this week and the most practised songs', async ({ page }) => {

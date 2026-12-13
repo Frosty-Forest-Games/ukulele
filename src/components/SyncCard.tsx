@@ -31,7 +31,7 @@ export default function SyncCard() {
           <CloudOff size={20} aria-hidden /> Sync between devices
         </h2>
         <p className="small">
-          Keep songs, edits, statuses, notes and chord choices the same on your phone, computer and installed app. Set up
+          Keep songs, edits, statuses, notes, chord choices, setlists and practice time the same on your phone, computer and installed app. Set up
           once on each device (each browser and the installed app count separately).
         </p>
         <details className="sync-help">

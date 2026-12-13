@@ -27,7 +27,7 @@ export default function SetlistsPage() {
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Name, e.g. Friday jam"
+          placeholder="New setlist name"
           aria-label="Name for a new setlist"
         />
         <button className="button" type="submit">

@@ -69,7 +69,7 @@ export default function PracticeLog() {
         </p>
       </div>
 
-      <h3>Most practised this month</h3>
+      <h3>Most practiced this month</h3>
       {top.length ? (
         <ol className="top-songs">
           {top.map(([id, s]) => (
@@ -81,7 +81,7 @@ export default function PracticeLog() {
         </ol>
       ) : (
         <p className="muted small">
-          Nothing yet. On a song page, tap <strong>Practise</strong> to time yourself; the chord trainer counts too.
+          Nothing yet. On a song page, tap <strong>Practice</strong> to time yourself; the chord trainer counts too.
         </p>
       )}
     </div>

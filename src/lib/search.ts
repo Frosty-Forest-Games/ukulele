@@ -18,7 +18,7 @@ export const COLLECTIONS: { value: Collection; label: string }[] = [
   { value: 'learning', label: 'Learning' },
   { value: 'learned', label: 'Learned' },
   { value: 'unlearned', label: 'Unlearned' },
-  { value: 'archived', label: 'Archive' },
+  { value: 'archived', label: 'Archived' },
 ];
 
 export type SortBy = 'title' | 'artist' | 'opened' | 'added' | 'difficulty';

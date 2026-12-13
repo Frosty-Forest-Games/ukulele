@@ -29,7 +29,7 @@ test('move a chord with the arrows, save, and see it in the song', async ({ page
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Departed' })).toBeVisible();
   expect(await saved(page)).toContain('In no fl[F7]at top fancy shoes');
-  await expect(page.getByText('Edited on this device')).toBeVisible();
+  await expect(page.getByText('Edited in the app')).toBeVisible();
 });
 
 test('tap a letter to move the picked chord there', async ({ page }) => {
@@ -137,7 +137,7 @@ test('change song details, then restore the original', async ({ page }) => {
   await answer(page, true);
   await expect(page.getByRole('heading', { level: 1, name: 'Departed' })).toBeVisible();
   expect(await saved(page)).toBeUndefined();
-  await expect(page.getByText('Edited on this device')).toHaveCount(0);
+  await expect(page.getByText('Edited in the app')).toHaveCount(0);
 });
 
 test('leaving with unsaved changes asks first', async ({ page }) => {
