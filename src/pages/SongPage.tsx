@@ -290,6 +290,7 @@ export default function SongPage() {
       >
         <SongSheet song={song} view={view} chord={t.chord} onChord={setPopupChord} />
       </div>
+      <SongNotes key={song.id} id={song.id} notes={state?.notes ?? ''} />
       {popupChord && <ChordPopup key={popupChord} name={popupChord} songId={song.id} onClose={closePopup} />}
       {scrollMode && (
         <p className="scroll-hint muted small" aria-live="polite">
@@ -297,5 +298,29 @@ export default function SongPage() {
         </p>
       )}
     </div>
+  );
+}
+
+/** Your own notes for this song, saved on this device as you type. */
+function SongNotes({ id, notes }: { id: string; notes: string }) {
+  const [text, setText] = useState(notes);
+  // Changed in another tab: show it.
+  useEffect(() => setText(notes), [notes]);
+  return (
+    <section className="song-notes">
+      <h2>
+        <label htmlFor="song-notes">My notes</label>
+      </h2>
+      <textarea
+        id="song-notes"
+        value={text}
+        placeholder="Anything to remember: strumming, tricky bits, where to breathe…"
+        onChange={(e) => {
+          setText(e.target.value);
+          updateSong(id, { notes: e.target.value || undefined });
+        }}
+      />
+      <p className="muted small">Saved on this device as you type.</p>
+    </section>
   );
 }

@@ -170,3 +170,12 @@ test('the editor fits the screen', async ({ page }) => {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(1);
 });
+
+test('notes are saved for each song', async ({ page }) => {
+  await page.goto('./#/song/departed');
+  await page.getByRole('textbox', { name: 'My notes' }).fill('Slow down in the last line.');
+  await page.reload();
+  await expect(page.getByRole('textbox', { name: 'My notes' })).toHaveValue('Slow down in the last line.');
+  await page.goto('./#/song/the-man-with-the-skeleton-arms');
+  await expect(page.getByRole('textbox', { name: 'My notes' })).toHaveValue('');
+});

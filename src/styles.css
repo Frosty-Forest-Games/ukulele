@@ -1819,3 +1819,17 @@ button:disabled {
 .pick.song-pick {
   color: var(--chord);
 }
+
+.song-notes {
+  margin: 8px 0 24px;
+  max-width: 640px;
+}
+
+.song-notes h2 {
+  font-size: 1rem;
+  margin: 0 0 6px;
+}
+
+.song-notes p {
+  margin: 4px 0 0;
+}
