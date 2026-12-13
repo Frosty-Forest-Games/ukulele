@@ -1,6 +1,16 @@
 // Draws a song: chords above lyrics, lyrics only, or chords only.
-import type { Chunk, Line, Section, Song } from '../lib/song';
+import type { Chunk, LineExtras, Line, Section, Song } from '../lib/song';
 import type { ViewMode } from '../lib/store';
+import { alignLine, type ExtraKind, type WordColumn } from '../lib/pronounce';
+
+/** A tapped word, with everything known about it. */
+export interface TappedWord {
+  column: WordColumn;
+  whole: Partial<Record<ExtraKind, string>>;
+}
+type OnWord = ((w: TappedWord) => void) | undefined;
+
+const EXTRA_CLASS: Record<ExtraKind, string> = { en: 'en', ru: 'ru', meanEn: 'mean-en', meanRu: 'mean-ru' };
 
 type OnChord = ((name: string) => void) | undefined;
 
@@ -9,6 +19,8 @@ interface Props {
   view: ViewMode;
   chord: (name: string) => string; // shows a chord in the current key
   onChord?: (name: string) => void; // tapping a chord
+  extras?: ExtraKind[]; // pronunciation / translation lines to show, in order
+  onWord?: (w: TappedWord) => void; // tapping a word that has pronunciation or meaning
 }
 
 /** A chord name; tappable when onChord is given. */
@@ -28,7 +40,7 @@ function ChordName({ name, onChord }: { name: string; onChord: OnChord }) {
   );
 }
 
-export default function SongSheet({ song, view, chord, onChord }: Props) {
+export default function SongSheet({ song, view, chord, onChord, extras = [], onWord }: Props) {
   return (
     <div className={`sheet view-${view}`}>
       {song.sections.map((section, i) => {
@@ -42,7 +54,7 @@ export default function SongSheet({ song, view, chord, onChord }: Props) {
               <pre className="tab">{section.lines.map((l) => (l.kind === 'tab' ? l.text : '')).join('\n')}</pre>
             ) : (
               section.lines.map((line, j) => (
-                <SheetLine key={j} line={line} view={view} chord={chord} onChord={onChord} />
+                <SheetLine key={j} line={line} view={view} chord={chord} onChord={onChord} shown={extras} onWord={onWord} />
               ))
             )}
           </section>
@@ -57,11 +69,15 @@ function SheetLine({
   view,
   chord,
   onChord,
+  shown,
+  onWord,
 }: {
   line: Line;
   view: ViewMode;
   chord: (n: string) => string;
   onChord: OnChord;
+  shown: ExtraKind[];
+  onWord: OnWord;
 }) {
   switch (line.kind) {
     case 'comment':
@@ -78,15 +94,24 @@ function SheetLine({
     case 'tab':
       return <pre className="tab">{line.text}</pre>;
     case 'lyric': {
-      const extras = (
-        [
-          ['en', line.extras.en],
-          ['ru', line.extras.ru],
-          ['mean-en', line.extras.meanEn],
-          ['mean-ru', line.extras.meanRu],
-        ] as const
-      ).filter(([, v]) => v);
       const showChords = view === 'chords' && line.chunks.some((c) => c.chord);
+      const hasExtras = Object.values(line.extras).some(Boolean);
+      if (hasExtras) {
+        const aligned = alignLine(line.chunks, line.extras);
+        if (aligned) {
+          return (
+            <AlignedLyric
+              aligned={aligned}
+              extras={line.extras}
+              showChords={showChords}
+              shown={shown}
+              chord={chord}
+              onChord={onChord}
+              onWord={onWord}
+            />
+          );
+        }
+      }
       return (
         <div className="lyric-block">
           <div className={showChords ? 'lyric-line with-chords' : 'lyric-line'}>
@@ -96,15 +121,86 @@ function SheetLine({
               line.chunks.map((c) => c.text).join('')
             )}
           </div>
-          {extras.map(([kind, text]) => (
-            <div key={kind} className={`extra extra-${kind}`}>
-              {text}
-            </div>
-          ))}
         </div>
       );
     }
   }
+}
+
+/**
+ * A line with pronunciation or meaning: word by word, each respelled word
+ * directly under its own word. Chords stay above the original words.
+ */
+function AlignedLyric({
+  aligned,
+  extras,
+  showChords,
+  shown,
+  chord,
+  onChord,
+  onWord,
+}: {
+  aligned: NonNullable<ReturnType<typeof alignLine>>;
+  extras: LineExtras;
+  showChords: boolean;
+  shown: ExtraKind[];
+  chord: (n: string) => string;
+  onChord: OnChord;
+  onWord: OnWord;
+}) {
+  const rows = shown.filter((k) => extras[k]);
+  const alignedRows = rows.filter((k) => !aligned.whole[k]);
+  return (
+    <div className="lyric-block">
+      <div className={showChords ? 'aligned-line with-chords' : 'aligned-line'}>
+        {aligned.columns.map((col, i) => (
+          <span key={i} className="wcol" data-word={col.word}>
+            <span
+              className={onWord ? 'wword tappable' : 'wword'}
+              onClick={
+                onWord
+                  ? (e) => {
+                      e.stopPropagation(); // don't also pause auto-scroll
+                      onWord({ column: col, whole: aligned.whole });
+                    }
+                  : undefined
+              }
+            >
+              {showChords
+                ? col.pieces.map((p, k) => (
+                    // A piece followed by more of the same word gets the joining dash.
+                    <span key={k} className={k < col.pieces.length - 1 && p.text ? 'chunk mid-word' : 'chunk'}>
+                      {p.chord !== undefined ? (
+                        <ChordName name={chord(p.chord)} onChord={onChord} />
+                      ) : (
+                        <span className="chord chord-empty" aria-hidden>
+                          {'\u00a0'}
+                        </span>
+                      )}
+                      <span className="lyric-row">
+                        <span className="lyric">{p.text}</span>
+                      </span>
+                    </span>
+                  ))
+                : col.word}
+            </span>
+            {alignedRows.map((k) => (
+              <span key={k} className={`wx extra extra-${EXTRA_CLASS[k]}`}>
+                {col.extras[k] ?? '\u00a0'}
+              </span>
+            ))}
+          </span>
+        ))}
+      </div>
+      {rows
+        .filter((k) => aligned.whole[k])
+        .map((k) => (
+          <div key={k} className={`extra extra-${EXTRA_CLASS[k]}`}>
+            {aligned.whole[k]}
+          </div>
+        ))}
+    </div>
+  );
 }
 
 function ChordedLyric({

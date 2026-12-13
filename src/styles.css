@@ -2078,3 +2078,109 @@ input[type='password'] {
   border: 1px solid color-mix(in srgb, #b3261e 40%, var(--line));
   font-size: 0.9rem;
 }
+
+/* ---------- Pronunciation and translation, word by word ---------- */
+.aligned-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  column-gap: 0.4em;
+  row-gap: 0.35em;
+}
+
+.wcol {
+  display: inline-flex;
+  flex-direction: column;
+}
+
+.wword {
+  display: inline-flex;
+  align-items: flex-end;
+  white-space: pre;
+}
+
+.wword.tappable {
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.wword.tappable:hover .lyric,
+.wword.tappable:hover:not(:has(.chunk)) {
+  text-decoration: underline dotted var(--muted);
+  text-underline-offset: 3px;
+}
+
+.wx {
+  white-space: nowrap;
+}
+
+.chord-empty {
+  visibility: hidden;
+}
+
+/* The word popup */
+.word-popup dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  margin: 8px 0 4px;
+}
+
+.word-popup dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+  padding-top: 2px;
+}
+
+.word-popup dd {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.word-popup .whole {
+  font-size: 0.9rem;
+  margin-top: 12px;
+}
+
+.lang-defaults {
+  margin: 18px 0 8px;
+}
+
+.lang-defaults h3 {
+  font-size: 1rem;
+  margin: 0 0 4px;
+}
+
+.lang-defaults table {
+  border-collapse: collapse;
+  width: 100%;
+  max-width: 560px;
+}
+
+.lang-defaults th,
+.lang-defaults td {
+  text-align: left;
+  padding: 4px 8px 4px 0;
+}
+
+.lang-defaults thead th {
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.lang-defaults select {
+  width: 100%;
+  min-width: 0;
+}
+
+.add-lang {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.add-lang select {
+  min-height: 36px;
+}

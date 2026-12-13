@@ -3,6 +3,7 @@ import { useOfflineReady } from '../lib/offline';
 import { InstrumentSettings } from './ChordsPage';
 import BackupCard from '../components/BackupCard';
 import SyncCard from '../components/SyncCard';
+import LanguageDefaults from '../components/LanguageDefaults';
 import { DEFAULT_SETTINGS, updateSettings, useDeviceData, type Theme } from '../lib/store';
 
 const THEMES: { value: Theme; label: string }[] = [
@@ -36,6 +37,7 @@ export default function MorePage() {
           </div>
         </div>
         <InstrumentSettings />
+        <LanguageDefaults />
         <div className="setting">
           <span>Song text size: {Math.round((settings.textSize / DEFAULT_SETTINGS.textSize) * 100)}%</span>
           <button
@@ -75,9 +77,6 @@ export default function MorePage() {
         <ul className="plain-list">
           <li>
             <span className="phase-badge">Phase 7</span> Setlists
-          </li>
-          <li>
-            <span className="phase-badge">Phase 5</span> Pronunciation defaults
           </li>
         </ul>
       </div>

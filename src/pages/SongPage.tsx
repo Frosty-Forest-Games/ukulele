@@ -23,13 +23,17 @@ import {
   updateSettings,
   updateSong,
   useDeviceData,
+  type PronMode,
   type Status,
+  type TransMode,
   type ViewMode,
 } from '../lib/store';
 import { useAutoScroll } from '../lib/useAutoScroll';
 import { useIsDark } from '../lib/theme';
 import { DifficultyDots, LanguageBadge } from '../components/SongBits';
-import SongSheet from '../components/SongSheet';
+import SongSheet, { type TappedWord } from '../components/SongSheet';
+import WordPopup from '../components/WordPopup';
+import { PRON_SHORT, TRANS_SHORT, nextPron, shownExtras, songModes } from '../lib/pronounce';
 import ChordSection from '../components/ChordSection';
 import ChordPopup from '../components/ChordPopup';
 import SpotifyButton from '../components/SpotifyButton';
@@ -63,12 +67,28 @@ export default function SongPage() {
   const [playing, setPlaying] = useState(false);
   const [popupChord, setPopupChord] = useState<string | null>(null);
   const closePopup = useCallback(() => setPopupChord(null), []);
+  const [word, setWord] = useState<TappedWord | null>(null);
+  const closeWord = useCallback(() => setWord(null), []);
+  const modes = useMemo(() => (song ? songModes(song, data) : null), [song, data]);
+
+  // P cycles the pronunciation switch.
+  useEffect(() => {
+    if (!songId || !modes || modes.pronChoices.length < 2) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== 'p' || e.ctrlKey || e.metaKey || e.altKey) return;
+      if ((e.target as HTMLElement).closest('input, textarea, select, [contenteditable]')) return;
+      updateSong(songId, { pron: nextPron(modes.pron, modes.pronChoices) });
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [songId, modes]);
 
   useEffect(() => {
     if (songId) updateSong(songId, { lastOpened: Date.now() });
     setScrollMode(false);
     setPlaying(false);
     setPopupChord(null);
+    setWord(null);
   }, [songId]);
 
   const t = useMemo(
@@ -225,6 +245,38 @@ export default function SongPage() {
           </select>
         </div>
 
+        {modes && (modes.pronChoices.length > 1 || modes.transChoices.length > 1) && (
+          <div className="tool-group" aria-label="Pronunciation and translation">
+            {modes.pronChoices.length > 1 && (
+              <select
+                aria-label="Pronunciation"
+                title="Pronunciation (press P to switch)"
+                value={modes.pron}
+                onChange={(e) => updateSong(song.id, { pron: e.target.value as PronMode })}
+              >
+                {modes.pronChoices.map((c) => (
+                  <option key={c} value={c}>
+                    Say: {PRON_SHORT[c]}
+                  </option>
+                ))}
+              </select>
+            )}
+            {modes.transChoices.length > 1 && (
+              <select
+                aria-label="Translation"
+                value={modes.trans}
+                onChange={(e) => updateSong(song.id, { trans: e.target.value as TransMode })}
+              >
+                {modes.transChoices.map((c) => (
+                  <option key={c} value={c}>
+                    Meaning: {TRANS_SHORT[c]}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+        )}
+
         <div className="tool-group" aria-label="Auto-scroll">
           {scrollMode ? (
             <>
@@ -288,9 +340,17 @@ export default function SongPage() {
           if (scrollMode) setPlaying((p) => !p);
         }}
       >
-        <SongSheet song={song} view={view} chord={t.chord} onChord={setPopupChord} />
+        <SongSheet
+          song={song}
+          view={view}
+          chord={t.chord}
+          onChord={setPopupChord}
+          extras={modes ? shownExtras(modes.pron, modes.trans) : []}
+          onWord={setWord}
+        />
       </div>
       <SongNotes key={song.id} id={song.id} notes={state?.notes ?? ''} />
+      {word && <WordPopup tapped={word} onClose={closeWord} />}
       {popupChord && <ChordPopup key={popupChord} name={popupChord} songId={song.id} onClose={closePopup} />}
       {scrollMode && (
         <p className="scroll-hint muted small" aria-live="polite">
