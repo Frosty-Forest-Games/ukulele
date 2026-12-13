@@ -21,6 +21,7 @@ interface Props {
   onChord?: (name: string) => void; // tapping a chord
   extras?: ExtraKind[]; // pronunciation / translation lines to show, in order
   onWord?: (w: TappedWord) => void; // tapping a word that has pronunciation or meaning
+  loop?: number | null; // index of the section being looped
 }
 
 /** A chord name; tappable when onChord is given. */
@@ -40,17 +41,19 @@ function ChordName({ name, onChord }: { name: string; onChord: OnChord }) {
   );
 }
 
-export default function SongSheet({ song, view, chord, onChord, extras = [], onWord }: Props) {
+export default function SongSheet({ song, view, chord, onChord, extras = [], onWord, loop }: Props) {
   return (
     <div className={`sheet view-${view}`}>
       {song.sections.map((section, i) => {
         if (view === 'chords-only')
-          return <ChordsOnlySection key={i} section={section} chord={chord} onChord={onChord} />;
+          return (
+            <ChordsOnlySection key={i} index={i} looping={loop === i} section={section} chord={chord} onChord={onChord} />
+          );
         if (view === 'lyrics' && !section.lines.some((l) => l.kind === 'lyric')) return null;
         // Tabs only in the "Chords + tabs" view.
         if (section.kind === 'tab' && view !== 'tabs') return null;
         return (
-          <section key={i} className={`sheet-section kind-${section.kind}`}>
+          <section key={i} data-section={i} className={`sheet-section kind-${section.kind}${loop === i ? ' looping' : ''}`}>
             {section.label && <h2 className="section-label">{section.label}</h2>}
             {section.kind === 'tab' ? (
               <pre className="tab">{section.lines.map((l) => (l.kind === 'tab' ? l.text : '')).join('\n')}</pre>
@@ -248,10 +251,14 @@ function ChordedLyric({
 
 /** "Verse: C G Am F ×2": every line's chords, with repeated lines folded together. */
 function ChordsOnlySection({
+  index,
+  looping,
   section,
   chord,
   onChord,
 }: {
+  index: number;
+  looping: boolean;
   section: Section;
   chord: (n: string) => string;
   onChord: OnChord;
@@ -274,7 +281,7 @@ function ChordsOnlySection({
     else folded.push({ chords: row, times: 1 });
   }
   return (
-    <section className={`sheet-section kind-${section.kind}`}>
+    <section data-section={index} className={`sheet-section kind-${section.kind}${looping ? ' looping' : ''}`}>
       {section.label && <h2 className="section-label">{section.label}</h2>}
       {folded.map((r, i) => (
         <p key={i} className="chord-only">

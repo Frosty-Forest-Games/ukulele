@@ -2910,3 +2910,10 @@ input[type='password'] {
   flex-wrap: wrap;
   overflow: visible;
 }
+
+/* Section being looped by auto-scroll */
+.sheet-section.looping {
+  box-shadow: -10px 0 0 color-mix(in srgb, var(--accent) 6%, transparent), -14px 0 0 var(--accent);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}

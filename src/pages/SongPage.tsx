@@ -34,6 +34,7 @@ import {
   type TransMode,
   type ViewMode,
 } from '../lib/store';
+import { loopChoices } from '../lib/loop';
 import { useAutoScroll } from '../lib/useAutoScroll';
 import { hasTabs } from '../lib/search';
 import { useIsDark } from '../lib/theme';
@@ -132,6 +133,7 @@ export default function SongPage() {
     setWord(null);
     setPerforming(false);
     setShowMetronome(false);
+    setLoop(null);
     stopTimer();
   }, [songId, stopTimer]);
 
@@ -145,7 +147,13 @@ export default function SongPage() {
     () => (song && t ? [...new Set(song.chords.map(t.chord))].filter((c) => /^[A-G]/.test(c)) : []),
     [song, t],
   );
-  useAutoScroll(playing, speed, stop);
+  const [loop, setLoop] = useState<number | null>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const getLoop = useCallback(
+    () => (loop === null ? null : sheetRef.current?.querySelector<HTMLElement>(`[data-section="${loop}"]`) ?? null),
+    [loop],
+  );
+  useAutoScroll(playing, speed, stop, getLoop);
 
   if (!song || !t) {
     return (
@@ -158,6 +166,7 @@ export default function SongPage() {
 
   const m = song.meta;
   const practised = songTotals(data.log).get(song.id) ?? 0;
+  const loops = loopChoices(song, view);
   const textSize = settings.textSize;
   const setText = (v: number) =>
     updateSettings({ textSize: Math.round(Math.min(TEXT_MAX, Math.max(TEXT_MIN, v)) * 10) / 10 });
@@ -363,12 +372,30 @@ export default function SongPage() {
                 aria-label="Scroll speed"
                 onChange={(e) => updateSong(song.id, { scrollSpeed: Number(e.target.value) })}
               />
+              {loops.length > 1 && (
+                <select
+                  aria-label="Loop a section"
+                  value={loop ?? ''}
+                  onChange={(e) => {
+                    setLoop(e.target.value === '' ? null : Number(e.target.value));
+                    setPlaying(true);
+                  }}
+                >
+                  <option value="">Loop off</option>
+                  {loops.map((c) => (
+                    <option key={c.index} value={c.index}>
+                      ↻ {c.name}
+                    </option>
+                  ))}
+                </select>
+              )}
               <button
                 className="icon-button"
                 aria-label="Turn off auto-scroll"
                 onClick={() => {
                   setPlaying(false);
                   setScrollMode(false);
+                  setLoop(null);
                 }}
               >
                 <X size={18} aria-hidden />
@@ -434,6 +461,7 @@ export default function SongPage() {
       <ChordSection chords={shownChords} songId={song.id} onChord={setPopupChord} />
 
       <div
+        ref={sheetRef}
         className={settings.twoColumns ? 'sheet-wrap two-columns' : 'sheet-wrap'}
         style={{ fontSize: `${textSize}rem` }}
         onClick={() => {
@@ -445,6 +473,7 @@ export default function SongPage() {
           song={song}
           view={view}
           chord={t.chord}
+          loop={loop}
           onChord={setPopupChord}
           extras={modes ? shownExtras(modes.pron, modes.trans) : []}
           onWord={setWord}
