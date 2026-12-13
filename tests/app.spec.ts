@@ -1,5 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
+const chordCard = (page: Page, name: string) =>
+  page.locator('.chord-card').filter({ has: page.locator('.chord-card-name', { hasText: new RegExp(`^${name}$`) }) });
+
 const openFirstSong = async (page: Page) => {
   await page.goto('./#/library');
   const title = (await page.locator('.song-card .song-title').first().textContent())!;
@@ -231,6 +234,60 @@ test('dark mode can be switched on and is remembered', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   expect(bg).toBe('rgb(27, 23, 20)');
+});
+
+test('chord section above the song: every chord, follows transpose, can be folded', async ({ page }) => {
+  await page.goto('./#/song/departed');
+  const names = page.locator('.chord-card-name');
+  await expect(names.first()).toHaveText('Am');
+  expect(await names.count()).toBe(14);
+  await expect(page.locator('.chord-card .chord-diagram').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Transpose up a half-step' }).click();
+  await expect(names.first()).toHaveText('Bbm');
+  await page.getByRole('button', { name: /Chords in this song/ }).click();
+  await expect(names).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('button', { name: /Chords in this song/ })).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('tapping a chord shows it; a preferred version is used everywhere', async ({ page }) => {
+  await page.goto('./#/song/departed');
+  await page.locator('.chunk button.chord', { hasText: /^Am$/ }).first().click();
+  const popup = page.getByRole('dialog', { name: 'Am chord' });
+  await expect(popup).toBeVisible();
+  await expect(popup.getByText('Notes: A C E')).toBeVisible();
+  await expect(popup.getByText(/^1 of \d+/)).toBeVisible();
+  await expect(popup.getByText('standard')).toBeVisible();
+  await popup.getByRole('button', { name: 'Next version' }).click();
+  await expect(popup.getByText(/^2 of \d+/)).toBeVisible();
+  const second = await popup.locator('.chord-diagram').getAttribute('aria-label');
+  await popup.getByRole('button', { name: 'Make preferred' }).click();
+  await expect(popup.getByText('★ preferred')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(popup).toBeHidden();
+
+  // The chord section and the other song now show the preferred version.
+  await expect(chordCard(page, 'Am').locator('.chord-diagram')).toHaveAttribute(
+    'aria-label',
+    second!.replace('Am chord: ', ''),
+  );
+  await page.goto('./#/chords?c=Am');
+  await page.reload();
+  await page.goto('./#/song/departed');
+  await page.locator('.chunk button.chord', { hasText: /^Am$/ }).first().click();
+  await expect(page.getByRole('dialog').getByText(/^2 of \d+/)).toBeVisible();
+});
+
+test('a version for one song only', async ({ page }) => {
+  await page.goto('./#/song/departed');
+  await chordCard(page, 'E7').click();
+  const popup = page.getByRole('dialog', { name: 'E7 chord' });
+  await popup.getByRole('button', { name: 'Next version' }).click();
+  await popup.getByRole('button', { name: 'Use in this song only' }).click();
+  await expect(popup.getByText('this song', { exact: true })).toBeVisible();
+  await popup.getByRole('button', { name: 'Close' }).click();
+  await chordCard(page, 'E7').click();
+  await expect(page.getByRole('dialog').getByText(/^2 of \d+/)).toBeVisible();
 });
 
 test('works offline after the first visit', async ({ page, context }) => {

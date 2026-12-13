@@ -2,17 +2,38 @@
 import type { Chunk, Line, Section, Song } from '../lib/song';
 import type { ViewMode } from '../lib/store';
 
+type OnChord = ((name: string) => void) | undefined;
+
 interface Props {
   song: Song;
   view: ViewMode;
   chord: (name: string) => string; // shows a chord in the current key
+  onChord?: (name: string) => void; // tapping a chord
 }
 
-export default function SongSheet({ song, view, chord }: Props) {
+/** A chord name; tappable when onChord is given. */
+function ChordName({ name, onChord }: { name: string; onChord: OnChord }) {
+  if (!onChord) return <span className="chord">{name}</span>;
+  return (
+    <button
+      type="button"
+      className="chord"
+      onClick={(e) => {
+        e.stopPropagation(); // don't also pause auto-scroll
+        onChord(name);
+      }}
+    >
+      {name}
+    </button>
+  );
+}
+
+export default function SongSheet({ song, view, chord, onChord }: Props) {
   return (
     <div className={`sheet view-${view}`}>
       {song.sections.map((section, i) => {
-        if (view === 'chords-only') return <ChordsOnlySection key={i} section={section} chord={chord} />;
+        if (view === 'chords-only')
+          return <ChordsOnlySection key={i} section={section} chord={chord} onChord={onChord} />;
         if (view === 'lyrics' && !section.lines.some((l) => l.kind === 'lyric')) return null;
         return (
           <section key={i} className={`sheet-section kind-${section.kind}`}>
@@ -20,7 +41,9 @@ export default function SongSheet({ song, view, chord }: Props) {
             {section.kind === 'tab' ? (
               <pre className="tab">{section.lines.map((l) => (l.kind === 'tab' ? l.text : '')).join('\n')}</pre>
             ) : (
-              section.lines.map((line, j) => <SheetLine key={j} line={line} view={view} chord={chord} />)
+              section.lines.map((line, j) => (
+                <SheetLine key={j} line={line} view={view} chord={chord} onChord={onChord} />
+              ))
             )}
           </section>
         );
@@ -29,7 +52,17 @@ export default function SongSheet({ song, view, chord }: Props) {
   );
 }
 
-function SheetLine({ line, view, chord }: { line: Line; view: ViewMode; chord: (n: string) => string }) {
+function SheetLine({
+  line,
+  view,
+  chord,
+  onChord,
+}: {
+  line: Line;
+  view: ViewMode;
+  chord: (n: string) => string;
+  onChord: OnChord;
+}) {
   switch (line.kind) {
     case 'comment':
       return <p className="sheet-comment">{line.text}</p>;
@@ -38,9 +71,7 @@ function SheetLine({ line, view, chord }: { line: Line; view: ViewMode; chord: (
       return (
         <p className="chord-only">
           {line.chords.map((c, i) => (
-            <span key={i} className="chord">
-              {chord(c)}
-            </span>
+            <ChordName key={i} name={chord(c)} onChord={onChord} />
           ))}
         </p>
       );
@@ -59,7 +90,11 @@ function SheetLine({ line, view, chord }: { line: Line; view: ViewMode; chord: (
       return (
         <div className="lyric-block">
           <div className={showChords ? 'lyric-line with-chords' : 'lyric-line'}>
-            {showChords ? <ChordedLyric chunks={line.chunks} chord={chord} /> : line.chunks.map((c) => c.text).join('')}
+            {showChords ? (
+              <ChordedLyric chunks={line.chunks} chord={chord} onChord={onChord} />
+            ) : (
+              line.chunks.map((c) => c.text).join('')
+            )}
           </div>
           {extras.map(([kind, text]) => (
             <div key={kind} className={`extra extra-${kind}`}>
@@ -72,7 +107,15 @@ function SheetLine({ line, view, chord }: { line: Line; view: ViewMode; chord: (
   }
 }
 
-function ChordedLyric({ chunks, chord }: { chunks: Chunk[]; chord: (n: string) => string }) {
+function ChordedLyric({
+  chunks,
+  chord,
+  onChord,
+}: {
+  chunks: Chunk[];
+  chord: (n: string) => string;
+  onChord: OnChord;
+}) {
   return (
     <>
       {chunks.map((chunk, k) => {
@@ -92,7 +135,7 @@ function ChordedLyric({ chunks, chord }: { chunks: Chunk[]; chord: (n: string) =
         return (
           <span key={k}>
             <span className={midWord ? 'chunk mid-word' : 'chunk'}>
-              <span className="chord">{chord(chunk.chord)}</span>
+              <ChordName name={chord(chunk.chord)} onChord={onChord} />
               <span className="lyric-row">
                 <span className="lyric">{first || ' '}</span>
               </span>
@@ -106,7 +149,15 @@ function ChordedLyric({ chunks, chord }: { chunks: Chunk[]; chord: (n: string) =
 }
 
 /** "Verse: C G Am F ×2": every line's chords, with repeated lines folded together. */
-function ChordsOnlySection({ section, chord }: { section: Section; chord: (n: string) => string }) {
+function ChordsOnlySection({
+  section,
+  chord,
+  onChord,
+}: {
+  section: Section;
+  chord: (n: string) => string;
+  onChord: OnChord;
+}) {
   const rows: string[][] = [];
   for (const line of section.lines) {
     const names =
@@ -130,9 +181,7 @@ function ChordsOnlySection({ section, chord }: { section: Section; chord: (n: st
       {folded.map((r, i) => (
         <p key={i} className="chord-only">
           {r.chords.map((c, j) => (
-            <span key={j} className="chord">
-              {c}
-            </span>
+            <ChordName key={j} name={c} onChord={onChord} />
           ))}
           {r.times > 1 && <span className="times">×{r.times}</span>}
         </p>

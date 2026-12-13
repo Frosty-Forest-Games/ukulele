@@ -29,6 +29,8 @@ import { useAutoScroll } from '../lib/useAutoScroll';
 import { useIsDark } from '../lib/theme';
 import { DifficultyDots, LanguageBadge } from '../components/SongBits';
 import SongSheet from '../components/SongSheet';
+import ChordSection from '../components/ChordSection';
+import ChordPopup from '../components/ChordPopup';
 import SpotifyButton from '../components/SpotifyButton';
 
 const TEXT_MIN = 0.8;
@@ -56,11 +58,14 @@ export default function SongPage() {
   const speed = state?.scrollSpeed ?? DEFAULT_SCROLL_SPEED;
   const [scrollMode, setScrollMode] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const [popupChord, setPopupChord] = useState<string | null>(null);
+  const closePopup = useCallback(() => setPopupChord(null), []);
 
   useEffect(() => {
     if (song) updateSong(song.id, { lastOpened: Date.now() });
     setScrollMode(false);
     setPlaying(false);
+    setPopupChord(null);
   }, [song]);
 
   const t = useMemo(
@@ -68,6 +73,11 @@ export default function SongPage() {
     [song, steps],
   );
   const stop = useCallback(() => setPlaying(false), []);
+  // Every chord in the song, in the current key, each once.
+  const shownChords = useMemo(
+    () => (song && t ? [...new Set(song.chords.map(t.chord))].filter((c) => /^[A-G]/.test(c)) : []),
+    [song, t],
+  );
   useAutoScroll(playing, speed, stop);
 
   if (!song || !t) {
@@ -257,6 +267,8 @@ export default function SongPage() {
         </div>
       </div>
 
+      <ChordSection chords={shownChords} songId={song.id} onChord={setPopupChord} />
+
       <div
         className="sheet-wrap"
         style={{ fontSize: `${textSize}rem` }}
@@ -265,8 +277,9 @@ export default function SongPage() {
           if (scrollMode) setPlaying((p) => !p);
         }}
       >
-        <SongSheet song={song} view={view} chord={t.chord} />
+        <SongSheet song={song} view={view} chord={t.chord} onChord={setPopupChord} />
       </div>
+      {popupChord && <ChordPopup key={popupChord} name={popupChord} songId={song.id} onClose={closePopup} />}
       {scrollMode && (
         <p className="scroll-hint muted small" aria-live="polite">
           {playing ? 'Tap the song to pause.' : 'Paused. Tap the song to continue.'}

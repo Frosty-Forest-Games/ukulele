@@ -6,7 +6,7 @@ import type { Voicing } from '../lib/voicings';
 const ROWS = 4;
 const STRING_GAP = 20;
 const FRET_GAP = 24;
-const LEFT = 26;
+const LEFT = 34;
 const TOP = 22;
 
 interface Props {
@@ -56,7 +56,7 @@ export default function ChordDiagram({ voicing, strings, leftHanded, name, class
         />
       )}
       {baseFret > 1 && (
-        <text x={Math.min(x(0), x(n - 1)) - 7} y={TOP + FRET_GAP / 2 + 4} className="cd-basefret" textAnchor="end">
+        <text x={Math.min(x(0), x(n - 1)) - 11} y={TOP + FRET_GAP / 2 + 4} className="cd-basefret" textAnchor="end">
           {baseFret}fr
         </text>
       )}
