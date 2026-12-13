@@ -21,9 +21,9 @@ test('the tuner hears a slightly flat A string', async ({ page }) => {
   await page.getByRole('button', { name: 'Start tuner' }).click();
   await expect(page.getByTestId('tuner-note')).toHaveText('A4', { timeout: 10000 });
   await expect(page.getByTestId('tuner-advice')).toContainText('Too low: tighten (tune up) to A4');
-  const cents = Number((await page.getByTestId('tuner-advice').textContent())!.match(/(-?\d+) cents/)![1]);
-  expect(cents).toBeGreaterThanOrEqual(-17);
-  expect(cents).toBeLessThanOrEqual(-13);
+  // Once the first readings settle, the needle shows about −15 cents.
+  const cents = async () => Number((await page.getByTestId('tuner-advice').textContent())?.match(/(-?\d+) cents/)?.[1] ?? NaN);
+  await expect.poll(async () => Math.abs((await cents()) + 15), { timeout: 5000 }).toBeLessThanOrEqual(2);
   await page.getByRole('button', { name: 'Stop tuner' }).click();
   await expect(page.getByTestId('tuner-note')).toHaveText('–');
 });
