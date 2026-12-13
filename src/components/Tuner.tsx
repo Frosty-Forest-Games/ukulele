@@ -15,6 +15,10 @@ export default function Tuner() {
   const [error, setError] = useState<string | null>(null);
   const [reading, setReading] = useState<TunerReading | null>(null);
   const stopRef = useRef<() => void>(() => {});
+  // The string picked by hand (null = the tuner finds the nearest string).
+  const [picked, setPicked] = useState<number | null>(null);
+  const pickedRef = useRef<number | null>(null);
+  pickedRef.current = picked;
 
   useEffect(() => () => stopRef.current(), []);
 
@@ -48,7 +52,7 @@ export default function Tuner() {
         quiet = 0;
         recent.push(hz);
         if (recent.length > 5) recent.shift();
-        setReading(readPitch(median(recent), getTuning(settings.tuning).midi));
+        setReading(readPitch(median(recent), getTuning(settings.tuning).midi, pickedRef.current ?? undefined));
       } else if (++quiet > 40) {
         // About a second of quiet: clear the display.
         recent.length = 0;
@@ -75,15 +79,26 @@ export default function Tuner() {
       : ''
     : inTune
       ? 'In tune ✓'
-      : reading.cents < 0
-        ? `Too low: tighten (tune up) to ${reading.target}`
-        : `Too high: loosen (tune down) to ${reading.target}`;
+      : `${reading.cents < 0 ? 'Too low: tighten (tune up)' : 'Too high: loosen (tune down)'} to ${reading.target}${
+          Math.abs(reading.cents) >= 100 ? ` (${Math.round(Math.abs(reading.cents) / 100)} half-steps away)` : ''
+        }`;
 
   return (
     <div className="tuner">
       <p className="muted small">
-        Tuning: {tuning.label}. Change it in More → Settings. Tap a string to hear its note.
+        Tuning: {tuning.label}. Change it in More → Settings. The tuner finds the string you play (Auto); if a
+        string is far out of tune, pick it yourself. Tap a string below to hear its note.
       </p>
+      <div className="segmented tuner-pick" role="radiogroup" aria-label="String to tune">
+        <button role="radio" aria-checked={picked === null} onClick={() => setPicked(null)}>
+          Auto
+        </button>
+        {tuning.strings.map((name, i) => (
+          <button key={i} role="radio" aria-checked={picked === i} aria-label={`Tune the ${noteName(tuning.midi[i])} string`} onClick={() => setPicked(i)}>
+            {name}
+          </button>
+        ))}
+      </div>
       <div className="tuner-strings" role="group" aria-label="Strings">
         {tuning.midi.map((midi, i) => (
           <button

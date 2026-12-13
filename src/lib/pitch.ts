@@ -62,11 +62,15 @@ export interface TunerReading {
   cents: number; // how far from that string's note (−: too low, +: too high)
 }
 
-/** What the tuner shows for a pitch: the nearest string of the tuning and how far off it is. */
-export function readPitch(hz: number, strings: number[]): TunerReading {
+/**
+ * What the tuner shows for a pitch: how far off it is from a string — the one
+ * picked by hand, or else the nearest string of the tuning.
+ */
+export function readPitch(hz: number, strings: number[], picked?: number): TunerReading {
   const midi = midiFromHz(hz);
   let best = 0;
-  for (let i = 1; i < strings.length; i++) if (Math.abs(midi - strings[i]) < Math.abs(midi - strings[best])) best = i;
+  if (picked !== undefined && picked >= 0 && picked < strings.length) best = picked;
+  else for (let i = 1; i < strings.length; i++) if (Math.abs(midi - strings[i]) < Math.abs(midi - strings[best])) best = i;
   return {
     hz,
     note: noteName(Math.round(midi)),

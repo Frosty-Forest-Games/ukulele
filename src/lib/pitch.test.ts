@@ -39,6 +39,11 @@ describe('finding the pitch', () => {
     expect(readPitch(hzFromMidi(61), strings)).toMatchObject({ note: 'C#4', target: 'C4', cents: 100 });
   });
 
+  it('a string picked by hand: far out of tune still counts against that string', () => {
+    // A G string tuned way down to E4: the nearest string would be E, but G was picked.
+    expect(readPitch(hzFromMidi(64), [67, 60, 64, 69], 0)).toMatchObject({ stringIndex: 0, target: 'G4', cents: -300 });
+  });
+
   it('steadies readings', () => {
     expect(median([440, 441, 880, 439, 440])).toBe(440);
   });

@@ -2550,3 +2550,11 @@ input[type='password'] {
   color: var(--muted);
   font-weight: 400;
 }
+
+.tuner-pick {
+  margin: 0;
+}
+
+.tuner-pick button {
+  min-width: 48px;
+}

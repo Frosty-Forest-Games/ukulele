@@ -28,6 +28,15 @@ test('the tuner hears a slightly flat A string', async ({ page }) => {
   await expect(page.getByTestId('tuner-note')).toHaveText('–');
 });
 
+test('a string picked by hand is used even when the note is far from it', async ({ page }) => {
+  await page.goto('./#/practice');
+  await page.getByRole('radio', { name: 'Tune the E4 string' }).click();
+  await page.getByRole('button', { name: 'Start tuner' }).click();
+  await expect(page.getByTestId('tuner-advice')).toContainText('Too high: loosen (tune down) to E4 (5 half-steps away)', { timeout: 10000 });
+  await page.getByRole('radio', { name: 'Auto' }).click();
+  await expect(page.getByTestId('tuner-advice')).toContainText('to A4');
+});
+
 test('metronome: start, tap tempo, beats per bar', async ({ page }) => {
   await page.goto('./#/practice?tab=metronome');
   await page.getByRole('button', { name: 'Start' }).click();
