@@ -2710,3 +2710,203 @@ input[type='password'] {
 .top-songs li {
   padding: 3px 0;
 }
+
+/* ---------- Chord change trainer ---------- */
+.link-button {
+  border: none;
+  background: none;
+  padding: 4px 0;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.chip-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.trainer h3 {
+  font-size: 1rem;
+  margin: 18px 0 8px;
+}
+
+.trainer-pick {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.trainer-pick label {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.trainer-pick input {
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 700;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  width: 100%;
+}
+
+.trainer-pick input[aria-invalid='true'] {
+  border-color: var(--danger, #c0392b);
+}
+
+.trainer-charts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 14px 0;
+}
+
+.trainer-chart {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 10px 6px;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: var(--bg);
+  transition: border-color 0.15s;
+}
+
+.trainer-chart.next {
+  border-color: var(--accent);
+}
+
+.trainer-chart-name {
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+.trainer-chart > svg {
+  width: 100%;
+  max-width: 150px;
+  height: auto;
+}
+
+.trainer-chart-empty {
+  font-size: 3rem;
+  padding: 30px 0;
+}
+
+.trainer-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.trainer-start .button {
+  gap: 6px;
+}
+
+.trainer-run {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+
+.trainer-time {
+  font-size: 1.3rem;
+  font-weight: 700;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.trainer-tap {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 160px;
+  padding: 16px;
+  border: none;
+  border-radius: 20px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.trainer-tap:active {
+  transform: scale(0.98);
+}
+
+.trainer-tap > span:first-child {
+  font-size: 3.6rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.trainer-result {
+  font-size: 1.2rem;
+}
+
+.trainer-result strong {
+  font-size: 2.4rem;
+  margin-right: 6px;
+}
+
+.trainer-best {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.trainer-history {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.trainer-history li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 80px auto;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+}
+
+.trainer-history .link-button {
+  text-align: left;
+  font-weight: 600;
+}
+
+.spark {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 22px;
+}
+
+.spark span {
+  flex: 1;
+  max-width: 6px;
+  border-radius: 2px;
+  background: var(--accent);
+  opacity: 0.75;
+}
+
+.practice-tabs {
+  flex-wrap: wrap;
+  overflow: visible;
+}
