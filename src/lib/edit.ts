@@ -241,3 +241,31 @@ export function redo(h: History): History {
   if (!h.future.length) return h;
   return { past: [...h.past, h.present], present: h.future[0], future: h.future.slice(1) };
 }
+
+// ---------- Spacing in the editor ----------
+
+/** Width of a chord tag in letters (the editor uses evenly spaced letters). */
+export const chordTagWidth = (name: string) => name.length * 0.85 + 1.3;
+
+/**
+ * Extra space (in letters) to put before some letters so chord tags never
+ * overlap: pos → letters of space. Letters only move apart where needed.
+ */
+export function chordSpacing(chords: { pos: number; name: string }[]): Map<number, number> {
+  const groups = new Map<number, number>(); // pos → total tag width
+  for (const c of chords) groups.set(c.pos, (groups.get(c.pos) ?? 0) + chordTagWidth(c.name));
+  const sorted = [...groups].sort((a, b) => a[0] - b[0]);
+  const extra = new Map<number, number>();
+  let shift = 0; // space added so far
+  let reach = -Infinity; // where the last chord tag ends
+  for (const [pos, width] of sorted) {
+    const x = pos + shift;
+    if (x < reach) {
+      const gap = Math.round((reach - x) * 100) / 100;
+      extra.set(pos, gap);
+      shift += gap;
+    }
+    reach = pos + shift + width;
+  }
+  return extra;
+}

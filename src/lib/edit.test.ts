@@ -144,3 +144,19 @@ describe('undo / redo', () => {
     expect(h.future).toHaveLength(0);
   });
 });
+
+describe('chord spacing in the editor', () => {
+  it('adds space only where chord tags would overlap', async () => {
+    const { chordSpacing, chordTagWidth } = await import('./edit');
+    // Far apart: nothing added.
+    expect(chordSpacing([{ pos: 0, name: 'C' }, { pos: 10, name: 'G' }]).size).toBe(0);
+    // "Am/C#" at 0 is about 5.55 letters wide; Dm at 2 needs to move right.
+    const s = chordSpacing([{ pos: 0, name: 'Am/C#' }, { pos: 2, name: 'Dm' }, { pos: 20, name: 'G' }]);
+    expect(s.get(2)).toBeCloseTo(chordTagWidth('Am/C#') - 2);
+    expect(s.has(20)).toBe(false);
+    // Space added earlier counts for later chords.
+    const t = chordSpacing([{ pos: 0, name: 'Cmaj7' }, { pos: 1, name: 'Dm7' }, { pos: 2, name: 'E7' }]);
+    expect(t.get(1)).toBeCloseTo(chordTagWidth('Cmaj7') - 1);
+    expect(t.get(2)).toBeCloseTo(chordTagWidth('Dm7') - 1);
+  });
+});

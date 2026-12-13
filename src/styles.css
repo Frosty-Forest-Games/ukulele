@@ -1572,6 +1572,18 @@ button:disabled {
 
 .edit-sheet {
   font-size: 1.15rem;
+  /* Evenly spaced letters, like on chords websites: easier to aim at. */
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
+}
+
+@media (max-width: 767px) {
+  .edit-sheet {
+    font-size: 1.2rem;
+  }
+
+  .ed-letter {
+    padding: 0.15em 0;
+  }
 }
 
 .edit-section {
@@ -1654,9 +1666,10 @@ button:disabled {
 }
 
 .ed-chord {
-  margin: 0 2px 2px 0;
+  /* Sizes in letters (ch), so the spacing rule in edit.ts matches. */
+  margin: 0 0.2ch 2px 0;
   box-shadow: 0 0 0 1px var(--bg);
-  padding: 0 4px;
+  padding: 0 0.3ch;
   min-height: 1.5em;
   border: 1px solid transparent;
   border-radius: 6px;
@@ -1710,29 +1723,87 @@ button:disabled {
   cursor: pointer;
 }
 
-/* The bar for the picked chord: above the bottom menu on phones. */
-.edit-actions {
+/* The panel for the picked chord: above the bottom menu on phones. */
+.edit-panel {
   position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 10px);
+  left: 8px;
+  right: 8px;
+  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 8px);
   z-index: 20;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  max-width: calc(100vw - 16px);
-  padding: 6px 8px 6px 14px;
+  max-width: 640px;
+  margin: 0 auto;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 18px;
   background: var(--surface);
   box-shadow: 0 6px 24px rgb(0 0 0 / 0.18);
+  overflow: hidden;
 }
 
 @media (min-width: 768px) {
-  .edit-actions {
-    bottom: 20px;
-    left: calc(50% + var(--side-w) / 2);
+  .edit-panel {
+    left: calc(var(--side-w) + 16px);
+    right: 16px;
+    bottom: 16px;
   }
+}
+
+.edit-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 8px 6px 14px;
+}
+
+.zoom-strip {
+  display: flex;
+  overflow-x: auto;
+  padding: 8px 10px 4px;
+  border-bottom: 1px solid var(--line);
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
+  scrollbar-width: thin;
+}
+
+.zoom-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: 0 0 auto;
+}
+
+.zoom-chord {
+  height: 1.5em;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: visible;
+  width: 0;
+}
+
+.zoom-mine {
+  color: #fff;
+  background: var(--accent);
+  border-radius: 5px;
+  padding: 1px 5px;
+}
+
+.zoom-letter {
+  width: 34px;
+  height: 44px;
+  margin-right: 2px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  font: inherit;
+  font-size: 1.3rem;
+  cursor: pointer;
+}
+
+.zoom-letter.here {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  font-weight: 700;
 }
 
 .edit-actions-name {
@@ -1742,7 +1813,7 @@ button:disabled {
 }
 
 .edit-page.has-actions {
-  padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 90px);
+  padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 190px);
 }
 
 .edit-more {

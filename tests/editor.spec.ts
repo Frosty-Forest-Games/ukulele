@@ -215,3 +215,33 @@ test('notes are saved for each song', async ({ page }) => {
   await page.goto('./#/song/the-man-with-the-skeleton-arms');
   await expect(page.getByRole('textbox', { name: 'My notes' })).toHaveValue('');
 });
+
+test('the zoomed line places a chord on an exact letter', async ({ page }) => {
+  await openEditor(page);
+  await flatLine(page).getByRole('button', { name: 'Chord F7' }).click();
+  const strip = page.getByRole('group', { name: 'Tap a letter to put the chord there' });
+  await expect(strip.getByRole('button', { name: 'Put F7 on "f" (letter 7)' })).toHaveAttribute('aria-pressed', 'true');
+  await strip.getByRole('button', { name: 'Put F7 on "t" (letter 10)' }).click();
+  // The chord stays picked, so it can be placed again.
+  await expect(strip.getByRole('button', { name: 'Put F7 on "t" (letter 10)' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Save' }).click();
+  expect(await saved(page)).toContain('In no fla[F7]t top');
+});
+
+test('chords close together never overlap', async ({ page }) => {
+  await openEditor(page);
+  // Pile chords onto neighbouring letters of one line.
+  for (const pos of [1, 2, 3]) {
+    await flatLine(page).locator(`[data-pos="${pos}"] .ed-letter`).click();
+    await page.getByRole('searchbox', { name: 'Chord name' }).fill(['Cmaj7', 'Am/C#', 'Dsus4'][pos - 1]);
+    await page.keyboard.press('Enter');
+    await page.getByRole('button', { name: 'Done' }).click();
+  }
+  const boxes = await flatLine(page).locator('.ed-chord').evaluateAll((els) =>
+    els.map((e) => e.getBoundingClientRect()).map((r) => ({ left: r.left, right: r.right, top: r.top })),
+  );
+  boxes.sort((a, b) => a.left - b.left);
+  for (let i = 1; i < boxes.length; i++) {
+    if (boxes[i].top === boxes[i - 1].top) expect(boxes[i].left).toBeGreaterThanOrEqual(boxes[i - 1].right - 0.5);
+  }
+});

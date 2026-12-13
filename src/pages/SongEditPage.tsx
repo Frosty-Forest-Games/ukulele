@@ -7,6 +7,7 @@ import {
   addChord,
   addChordLine,
   changeChord,
+  chordSpacing,
   copyChords,
   deleteChord,
   editableToText,
@@ -101,6 +102,7 @@ function Editor({ id, start }: { id: string; start: ESong }) {
       ),
     [es],
   );
+  const selectedLine = selected ? es.sections[selected.s]?.lines[selected.l] : undefined;
   const selectedChord = useMemo(() => {
     if (!selected) return null;
     const line = es.sections[selected.s]?.lines[selected.l];
@@ -316,6 +318,14 @@ function Editor({ id, start }: { id: string; start: ESong }) {
       </section>
 
       {selectedChord && selected && !picker && (
+        <div className="edit-panel">
+          {selectedLine?.kind === 'lyric' && (
+            <ZoomStrip
+              line={selectedLine}
+              chordId={selected.id}
+              onPlace={(pos) => apply(moveChord(es, selected.s, selected.l, selected.id, pos))}
+            />
+          )}
         <div className="edit-actions" role="toolbar" aria-label={`Chord ${selectedChord.name}`}>
           <strong className="edit-actions-name">{selectedChord.name}</strong>
           <button className="icon-button" aria-label="Move chord left" onClick={() => nudge(-1)}>
@@ -336,6 +346,7 @@ function Editor({ id, start }: { id: string; start: ESong }) {
           <button className="chip-button" onClick={() => setSelected(null)}>
             Done
           </button>
+        </div>
         </div>
       )}
 
@@ -533,6 +544,7 @@ function EditLine({
 
   const posAt = (x: number, y: number): number | null => {
     for (const el of document.elementsFromPoint(x, y)) {
+      if ((el as HTMLElement).closest?.('.ed-chords')) continue; // a chord label, not a letter
       const cell = (el as HTMLElement).closest?.('[data-pos]') as HTMLElement | null;
       if (cell && lineRef.current?.contains(cell)) return Number(cell.dataset.pos);
     }
@@ -584,11 +596,17 @@ function EditLine({
     },
   });
 
+  const spacing = chordSpacing([...chordsAt].flatMap(([pos, cs]) => cs.map((c) => ({ pos, name: c.name }))));
   const cells: React.ReactNode[] = [];
   // Words stay together when a long line wraps; spaces are where it may break.
   const tokens = [...line.text.matchAll(/\S+|\s+/g)];
   const cell = (pos: number, ch: string, end = false) => (
-    <span key={pos} className={end ? 'ed-cell ed-end' : 'ed-cell'} data-pos={pos}>
+    <span
+      key={pos}
+      className={end ? 'ed-cell ed-end' : 'ed-cell'}
+      data-pos={pos}
+      style={spacing.has(pos) ? { marginLeft: `${spacing.get(pos)}ch` } : undefined}
+    >
       <span className="ed-chords">{(chordsAt.get(pos) ?? []).map((c) => chordButton(c, dragHandlers(c.id)))}</span>
       <span
         className="ed-letter"
@@ -615,6 +633,53 @@ function EditLine({
   return (
     <div ref={lineRef} className={selectedId !== null ? 'ed-line has-selected' : 'ed-line'}>
       {cells}
+    </div>
+  );
+}
+
+// ---------- Zoomed line for placing a chord exactly ----------
+
+/** The picked chord's line with big letters: tap one to put the chord there. */
+function ZoomStrip({
+  line,
+  chordId,
+  onPlace,
+}: {
+  line: Extract<ELine, { kind: 'lyric' }>;
+  chordId: number;
+  onPlace: (pos: number) => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const chord = line.chords.find((c) => c.id === chordId);
+  const pos = chord?.pos ?? 0;
+  // Keep the chord in the middle of the strip.
+  useEffect(() => {
+    const strip = ref.current;
+    const cell = strip?.querySelector<HTMLElement>(`[data-zpos="${pos}"]`);
+    if (strip && cell) strip.scrollLeft = cell.offsetLeft - strip.clientWidth / 2 + cell.offsetWidth / 2;
+  }, [pos, chordId]);
+  if (!chord) return null;
+  const others = new Map<number, string[]>();
+  for (const c of line.chords) if (c.id !== chordId) others.set(c.pos, [...(others.get(c.pos) ?? []), c.name]);
+  const letters = [...line.text, ''];
+  return (
+    <div ref={ref} className="zoom-strip" role="group" aria-label="Tap a letter to put the chord there">
+      {letters.map((ch, i) => (
+        <span key={i} className="zoom-cell" data-zpos={i}>
+          <span className="zoom-chord">
+            {i === pos ? <strong className="zoom-mine">{chord.name}</strong> : others.get(i)?.join(' ')}
+          </span>
+          <button
+            type="button"
+            className={i === pos ? 'zoom-letter here' : 'zoom-letter'}
+            aria-label={ch.trim() ? `Put ${chord.name} on "${ch}" (letter ${i + 1})` : `Put ${chord.name} at letter ${i + 1}`}
+            aria-pressed={i === pos}
+            onClick={() => onPlace(i)}
+          >
+            {ch === '' ? '⏎' : ch.trim() ? ch : '·'}
+          </button>
+        </span>
+      ))}
     </div>
   );
 }
