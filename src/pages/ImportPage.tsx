@@ -55,7 +55,7 @@ export default function ImportPage() {
       <h1>Add a song</h1>
       <p className="muted">
         Paste a song copied from a chords website (chords on their own line above the words), or a song file. The words
-        are kept exactly as they are.
+        are kept exactly as they are. Got lots of songs? <Link to="/import/many">Add several at once</Link>.
       </p>
 
       <div className="import-grid">

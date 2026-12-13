@@ -13,6 +13,7 @@ import MorePage from './pages/MorePage';
 import SetlistsPage from './pages/SetlistsPage';
 import SetlistPage from './pages/SetlistPage';
 import PrintPage from './pages/PrintPage';
+import ImportManyPage from './pages/ImportManyPage';
 import PracticePage from './pages/PracticePage';
 import UpdateBanner from './components/UpdateBanner';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -82,6 +83,7 @@ export default function App() {
           <Route path="/song/:id" element={<SongPage />} />
           <Route path="/song/:id/edit" element={<SongEditPage />} />
           <Route path="/import" element={<ImportPage />} />
+          <Route path="/import/many" element={<ImportManyPage />} />
           <Route path="/artist/:name" element={<ArtistPage />} />
           <Route path="/practice" element={<PracticePage />} />
           <Route path="/chords" element={<ChordsPage />} />

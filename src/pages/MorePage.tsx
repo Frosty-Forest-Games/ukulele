@@ -80,7 +80,9 @@ export default function MorePage() {
             Add a song
           </Link>
         </p>
-        <p className="muted small">Paste a song from a chords website or a song file.</p>
+        <p className="muted small">
+          Paste a song from a chords website or a song file. Or <Link to="/import/many">add several songs at once</Link>.
+        </p>
       </div>
       <div className="card">
         <h2>Setlists</h2>
