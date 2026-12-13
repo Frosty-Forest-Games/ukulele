@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   Columns2,
   Maximize2,
+  Timer,
   Heart,
   Minus,
   Moon,
@@ -38,6 +39,8 @@ import { DifficultyDots, LanguageBadge } from '../components/SongBits';
 import SongSheet, { type TappedWord } from '../components/SongSheet';
 import WordPopup from '../components/WordPopup';
 import PerformanceView from '../components/PerformanceView';
+import MetronomePanel from '../components/MetronomePanel';
+import { beatsFromTime } from '../lib/metronome';
 import ReviewButtons from '../components/ReviewButtons';
 import { reviewDueAt } from '../lib/practice';
 import { PRON_SHORT, TRANS_SHORT, nextPron, shownExtras, songModes } from '../lib/pronounce';
@@ -79,6 +82,7 @@ export default function SongPage() {
   const closePopup = useCallback(() => setPopupChord(null), []);
   const [word, setWord] = useState<TappedWord | null>(null);
   const [performing, setPerforming] = useState(false);
+  const [showMetronome, setShowMetronome] = useState(false);
   const stopPerforming = useCallback(() => setPerforming(false), []);
   const closeWord = useCallback(() => setWord(null), []);
   // Whether a refresh review was due when the song was opened (stays until you leave).
@@ -108,6 +112,7 @@ export default function SongPage() {
     setPopupChord(null);
     setWord(null);
     setPerforming(false);
+    setShowMetronome(false);
   }, [songId]);
 
   const t = useMemo(
@@ -347,6 +352,14 @@ export default function SongPage() {
 
         <div className="tool-group">
           <button
+            className={showMetronome ? 'icon-button active' : 'icon-button'}
+            aria-label="Metronome"
+            aria-pressed={showMetronome}
+            onClick={() => setShowMetronome(!showMetronome)}
+          >
+            <Timer size={18} aria-hidden />
+          </button>
+          <button
             className="chip-button"
             onClick={() => {
               setPlaying(false);
@@ -373,6 +386,8 @@ export default function SongPage() {
           </button>
         </div>
       </div>
+
+      {showMetronome && <MetronomePanel compact bpm={m.tempo} beats={beatsFromTime(m.time)} />}
 
       <ChordSection chords={shownChords} songId={song.id} onChord={setPopupChord} />
 

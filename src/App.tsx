@@ -10,6 +10,7 @@ import ArtistPage from './pages/ArtistPage';
 import ChordsPage from './pages/ChordsPage';
 import ComingSoon from './pages/ComingSoon';
 import MorePage from './pages/MorePage';
+import PracticePage from './pages/PracticePage';
 import UpdateBanner from './components/UpdateBanner';
 import ErrorBoundary from './components/ErrorBoundary';
 import { markSeen, useDeviceData } from './lib/store';
@@ -79,18 +80,7 @@ export default function App() {
           <Route path="/song/:id/edit" element={<SongEditPage />} />
           <Route path="/import" element={<ImportPage />} />
           <Route path="/artist/:name" element={<ArtistPage />} />
-          <Route
-            path="/practice"
-            element={
-              <ComingSoon
-                title="Practice"
-                items={[
-                  ['Tuner and metronome', 6],
-                  ['Chord change trainer, practice log, setlists', 7],
-                ]}
-              />
-            }
-          />
+          <Route path="/practice" element={<PracticePage />} />
           <Route path="/chords" element={<ChordsPage />} />
           <Route path="/more" element={<MorePage />} />
           <Route path="*" element={<ComingSoon title="Page not found" items={[]} />} />

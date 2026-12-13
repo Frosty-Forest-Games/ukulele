@@ -1,0 +1,62 @@
+import { fileURLToPath } from 'node:url';
+import { expect, test } from '@playwright/test';
+
+// The microphone hears an A string that is 15 cents flat.
+const wav = fileURLToPath(new URL('./fixtures/tuner-a-15c-flat.wav', import.meta.url));
+test.use({
+  launchOptions: {
+    args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${wav}`],
+  },
+});
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+});
+
+test('the tuner hears a slightly flat A string', async ({ page }) => {
+  await page.goto('./#/practice');
+  await expect(page.getByRole('group', { name: 'Strings' }).getByRole('button')).toHaveCount(4);
+  await page.getByRole('button', { name: 'Start tuner' }).click();
+  await expect(page.getByTestId('tuner-note')).toHaveText('A4', { timeout: 10000 });
+  await expect(page.getByTestId('tuner-advice')).toContainText('Too low: tighten (tune up) to A4');
+  const cents = Number((await page.getByTestId('tuner-advice').textContent())!.match(/(-?\d+) cents/)![1]);
+  expect(cents).toBeGreaterThanOrEqual(-17);
+  expect(cents).toBeLessThanOrEqual(-13);
+  await page.getByRole('button', { name: 'Stop tuner' }).click();
+  await expect(page.getByTestId('tuner-note')).toHaveText('–');
+});
+
+test('metronome: start, tap tempo, beats per bar', async ({ page }) => {
+  await page.goto('./#/practice?tab=metronome');
+  await page.getByRole('button', { name: 'Start' }).click();
+  // The beat light moves.
+  const lit = () => page.locator('.beat-light.on').evaluate((el) => [...el.parentElement!.children].indexOf(el)).catch(() => -1);
+  const seen = new Set<number>();
+  await expect.poll(async () => (seen.add(await lit()), seen.size), { timeout: 8000 }).toBeGreaterThanOrEqual(3);
+  await page.getByRole('button', { name: 'Stop' }).click();
+
+  for (let i = 0; i < 4; i++) {
+    await page.getByRole('button', { name: 'Tap' }).click();
+    if (i < 3) await page.waitForTimeout(500);
+  }
+  const bpm = Number(await page.getByTestId('bpm').textContent());
+  expect(bpm).toBeGreaterThan(100);
+  expect(bpm).toBeLessThan(125);
+
+  await page.getByRole('combobox', { name: 'Beats per bar' }).selectOption('3');
+  await expect(page.locator('.beat-light')).toHaveCount(3);
+});
+
+test('the song page metronome uses the song tempo and time', async ({ page }) => {
+  const { readFileSync } = await import('node:fs');
+  await page.evaluate((t) => {
+    localStorage.setItem('ukulele-data', JSON.stringify({ version: 1, songs: {}, settings: {}, userSongs: { 'cielito-lindo': t } }));
+  }, readFileSync('tests/fixtures/songs/cielito-lindo.cho', 'utf8'));
+  await page.reload();
+  await page.goto('./#/song/cielito-lindo');
+  await page.getByRole('button', { name: 'Metronome' }).click();
+  await expect(page.getByTestId('bpm')).toHaveText('120');
+  await expect(page.getByRole('combobox', { name: 'Beats per bar' })).toHaveValue('3');
+});
