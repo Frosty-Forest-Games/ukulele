@@ -45,6 +45,14 @@ export function moveInSetlist(id: string, from: number, to: number) {
   put(id, { ...list, songs });
 }
 
+/** Puts the given songs in this order (songs not on this device keep their place at the end). */
+export function setSetlistOrder(id: string, order: string[]) {
+  const list = lists()[id];
+  if (!list) return;
+  const rest = list.songs.filter((s) => !order.includes(s));
+  put(id, { ...list, songs: [...order.filter((s) => list.songs.includes(s)), ...rest] });
+}
+
 /** Setlists, newest first. */
 export function sortedSetlists(all: Record<string, Setlist>): [string, Setlist][] {
   return Object.entries(all).sort((a, b) => b[1].created - a[1].created);

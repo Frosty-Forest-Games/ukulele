@@ -88,3 +88,36 @@ test('playing through: scrolling carries on to the next song', async ({ page }) 
   await expect(page.getByRole('heading', { level: 1, name: 'The Man With The Skeleton Arms' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Pause scrolling' })).toBeVisible();
 });
+
+test('reorder a setlist by dragging', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'ukulele-data',
+      JSON.stringify({
+        version: 1,
+        songs: {},
+        settings: {},
+        userSongs: {},
+        setlists: { s1: { name: 'Jam', songs: ['departed', 'the-man-with-the-skeleton-arms'], created: 1 } },
+      }),
+    ),
+  );
+  await page.reload();
+  await page.goto('./#/setlist/s1');
+  const rows = page.locator('.setlist-songs li');
+  await expect(rows.first()).toContainText('Departed');
+  const handle = rows.first().locator('.drag-handle');
+  const from = (await handle.boundingBox())!;
+  const target = (await rows.nth(1).boundingBox())!;
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + from.width / 2, target.y + target.height - 4, { steps: 8 });
+  await expect(rows.first()).toContainText('Skeleton Arms'); // moves while dragging
+  await page.mouse.up();
+  await expect(page.locator('.setlist-songs li.dragging')).toHaveCount(0);
+  await expect(rows.first()).toContainText('Skeleton Arms');
+  await expect
+    .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('ukulele-data')!).setlists.s1.songs))
+    .toEqual(['the-man-with-the-skeleton-arms', 'departed']);
+});

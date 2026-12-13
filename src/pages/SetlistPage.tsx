@@ -1,11 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowDown, ArrowLeft, ArrowUp, Pencil, Play, Plus, Printer, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, GripVertical, Pencil, Play, Plus, Printer, Trash2, X } from 'lucide-react';
 import { useLibrary } from '../lib/library';
 import {
   addToSetlist,
   deleteSetlist,
   moveInSetlist,
+  setSetlistOrder,
   removeFromSetlist,
   renameSetlist,
   setlistSongPath,
@@ -22,6 +23,9 @@ export default function SetlistPage() {
   const [renaming, setRenaming] = useState(false);
   const [newName, setNewName] = useState('');
   const [query, setQuery] = useState('');
+  // While dragging: the order shown, and which song is held.
+  const [drag, setDrag] = useState<{ order: string[]; songId: string } | null>(null);
+  const listRef = useRef<HTMLOListElement>(null);
 
   const found = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -43,6 +47,40 @@ export default function SetlistPage() {
 
   const present = list.songs.filter((s) => findSong(s));
   const missing = list.songs.length - present.length;
+  const shown = drag?.order ?? present;
+
+  const startDrag = (e: ReactPointerEvent<HTMLElement>, songId: string) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    let order = present;
+    setDrag({ order, songId });
+    const move = (ev: PointerEvent) => {
+      const rows = [...(listRef.current?.children ?? [])] as HTMLElement[];
+      // The new place: after every other song whose middle is above the finger.
+      const to = rows.filter((row) => {
+        if (row.dataset.song === songId) return false;
+        const r = row.getBoundingClientRect();
+        return r.top + r.height / 2 < ev.clientY;
+      }).length;
+      const without = order.filter((x) => x !== songId);
+      const next = [...without.slice(0, to), songId, ...without.slice(to)];
+      if (next.join() !== order.join()) {
+        order = next;
+        setDrag({ order, songId });
+      }
+    };
+    const end = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+      setDrag(null);
+      if (order.join() !== present.join()) setSetlistOrder(id, order);
+    };
+    // On the window: moving the row in the page would lose a pointer capture.
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+  };
 
   return (
     <div className="page">
@@ -108,11 +146,19 @@ export default function SetlistPage() {
       </div>
 
       {present.length ? (
-        <ol className="setlist-songs">
-          {present.map((songId, i) => {
+        <ol className="setlist-songs" ref={listRef}>
+          {shown.map((songId, i) => {
             const song = findSong(songId)!;
             return (
-              <li key={songId}>
+              <li key={songId} data-song={songId} className={drag?.songId === songId ? 'dragging' : undefined}>
+                <span
+                  className="drag-handle"
+                  onPointerDown={(e) => startDrag(e, songId)}
+                  title="Drag to move"
+                  aria-hidden
+                >
+                  <GripVertical size={18} />
+                </span>
                 <span className="setlist-pos">{i + 1}</span>
                 <Link to={setlistSongPath(id, songId)} className="setlist-song">
                   <strong>{song.meta.title}</strong>

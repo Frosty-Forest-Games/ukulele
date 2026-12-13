@@ -3343,3 +3343,25 @@ input[type='password'] {
     grid-template-columns: 1fr;
   }
 }
+
+.drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  min-height: 44px;
+  color: var(--muted);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.setlist-songs li.dragging {
+  background: var(--accent-soft);
+  border-radius: 10px;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.15);
+}
+
+.setlist-songs li.dragging .drag-handle {
+  cursor: grabbing;
+}
