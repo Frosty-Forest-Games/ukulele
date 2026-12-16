@@ -62,8 +62,9 @@ describe('nextShift / formatShift', () => {
     expect(nextShift(-11, -1)).toBe(0);
   });
   it('shows the shift', () => {
-    expect(formatShift(2)).toBe('+2');
-    expect(formatShift(-3)).toBe('−3');
-    expect(formatShift(0)).toBe('0');
+    expect(formatShift(1)).toBe('+½ tone');
+    expect(formatShift(2)).toBe('+1 tone');
+    expect(formatShift(-3)).toBe('−1½ tones');
+    expect(formatShift(0)).toBe('original');
   });
 });

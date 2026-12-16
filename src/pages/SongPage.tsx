@@ -9,12 +9,10 @@ import {
   Hourglass,
   Square,
   Heart,
-  Minus,
   Moon,
   Pencil,
   Pause,
   Play,
-  Plus,
   RotateCcw,
   ScrollText,
   Sun,
@@ -55,6 +53,7 @@ import ReviewButtons from '../components/ReviewButtons';
 import { reviewDueAt } from '../lib/practice';
 import { PRON_SHORT, TRANS_SHORT, nextPron, shownExtras, songModes } from '../lib/pronounce';
 import ChordSection from '../components/ChordSection';
+import ChordHoverCard from '../components/ChordHoverCard';
 import ChordPopup from '../components/ChordPopup';
 import SpotifyButton from '../components/SpotifyButton';
 
@@ -312,14 +311,25 @@ export default function SongPage() {
         </div>
 
         <div className="tool-group" aria-label="Transpose">
-          <button className="icon-button" aria-label="Transpose down a half-step" onClick={() => setSteps(nextShift(steps, -1))}>
-            <Minus size={18} aria-hidden />
+          <button
+            className="icon-button half-step"
+            aria-label="Transpose down a half-step"
+            title="Down half a tone"
+            onClick={() => setSteps(nextShift(steps, -1))}
+          >
+            −½
           </button>
-          <span className="shift" aria-live="polite" title="Transpose (half-steps)">
-            <span className="shift-label">Key</span> {formatShift(steps)}
+          <span className="shift" aria-live="polite" title="Each tap moves the song half a tone (one fret)">
+            <span className="shift-key">{t.key ?? 'Key'}</span>{' '}
+            <span className="shift-label" data-testid="shift">{formatShift(steps)}</span>
           </span>
-          <button className="icon-button" aria-label="Transpose up a half-step" onClick={() => setSteps(nextShift(steps, 1))}>
-            <Plus size={18} aria-hidden />
+          <button
+            className="icon-button half-step"
+            aria-label="Transpose up a half-step"
+            title="Up half a tone"
+            onClick={() => setSteps(nextShift(steps, 1))}
+          >
+            +½
           </button>
           <button
             className={easy || capo || showEasier ? 'chip-button active' : 'chip-button'}
@@ -530,6 +540,7 @@ export default function SongPage() {
           onExit={stopPerforming}
         />
       )}
+      {!popupChord && !performing && <ChordHoverCard songId={song.id} within=".sheet-wrap" />}
       {word && <WordPopup tapped={word} onClose={closeWord} />}
       {popupChord && <ChordPopup key={popupChord} name={popupChord} songId={song.id} onClose={closePopup} />}
       {scrollMode && (

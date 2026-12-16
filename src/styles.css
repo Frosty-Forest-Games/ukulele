@@ -819,6 +819,7 @@ input[type='search'] {
 
 .shift {
   min-width: 56px;
+  white-space: nowrap;
   text-align: center;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -3387,4 +3388,47 @@ input[type='password'] {
 
 .dialog-message {
   white-space: pre-line;
+}
+
+/* Transpose: half-tone buttons, the key shown between them */
+.icon-button.half-step {
+  font-weight: 800;
+  font-size: 1rem;
+  min-width: 44px;
+}
+
+.shift-key {
+  font-size: 1.05rem;
+}
+
+.icon-button,
+.chip-button,
+.button {
+  touch-action: manipulation; /* no double-tap zoom: each tap counts once */
+}
+
+/* Chord chart shown when pointing at a chord (computer) */
+.chord-hover {
+  position: fixed;
+  z-index: 150;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 8px 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+  pointer-events: none;
+}
+
+.chord-hover strong {
+  color: var(--chord);
+  font-size: 1.05rem;
+}
+
+.chord-hover svg {
+  width: 100%;
+  height: auto;
 }

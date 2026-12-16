@@ -189,7 +189,7 @@ test('transpose changes every chord and is remembered', async ({ page }) => {
   await expect(page.getByText('Key Bbm (from Am)')).toBeVisible();
   await page.getByRole('button', { name: 'Transpose up a half-step' }).click();
   await expect(first).toHaveText('Bm');
-  await expect(page.locator('.shift')).toContainText('+2');
+  await expect(page.getByTestId('shift')).toHaveText('+1 tone');
   await page.reload();
   await expect(page.locator('.chunk .chord').first()).toHaveText('Bm');
   await page.getByRole('button', { name: 'Back to the original key' }).click();
@@ -369,4 +369,17 @@ test('works offline after the first visit', async ({ page, context }) => {
   await openFirstSong(page);
   await expect(page.locator('.chunk').first()).toBeVisible();
   await context.setOffline(false);
+});
+
+test('pointing at a chord shows its chart (computer)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'computer', 'phones have no pointer: tap opens the chord window');
+  await page.goto('./#/song/departed');
+  const chord = page.locator('.sheet .chord', { hasText: 'F7' }).first();
+  await chord.hover();
+  const card = page.getByTestId('chord-hover');
+  await expect(card).toBeVisible();
+  await expect(card).toContainText('F7');
+  await expect(card.locator('svg')).toBeVisible();
+  await page.mouse.move(5, 5);
+  await expect(card).toHaveCount(0);
 });

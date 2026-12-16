@@ -86,6 +86,11 @@ export function nextShift(steps: number, delta: number): number {
   return Math.abs(next) >= 12 ? 0 : next;
 }
 
+/** "+½ tone", "−1 tone", "+1½ tones", "original" (each step is a half tone). */
 export function formatShift(steps: number): string {
-  return steps > 0 ? `+${steps}` : steps < 0 ? `−${-steps}` : '0';
+  if (!steps) return 'original';
+  const n = Math.abs(steps);
+  const whole = Math.floor(n / 2);
+  const amount = `${whole || ''}${n % 2 ? '½' : ''}`;
+  return `${steps > 0 ? '+' : '−'}${amount} ${n > 2 ? 'tones' : 'tone'}`;
 }
