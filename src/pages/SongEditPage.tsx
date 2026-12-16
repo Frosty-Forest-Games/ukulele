@@ -29,6 +29,7 @@ import { isEdited, isUserSong, originalText, useLibrary } from '../lib/library';
 import { parseSong, type SongMeta } from '../lib/song';
 import { deleteUserSong, saveUserSong, updateSong, useDeviceData } from '../lib/store';
 import ChordPicker from '../components/ChordPicker';
+import RepastePanel from '../components/RepastePanel';
 import LanguageField from '../components/LanguageField';
 
 type Selected = { s: number; l: number; id: number };
@@ -69,7 +70,7 @@ function Editor({ id, start }: { id: string; start: ESong }) {
   const [savedText] = useState(() => editableToText(start));
   const [selected, setSelected] = useState<Selected | null>(null);
   const [picker, setPicker] = useState<Picker | null>(null);
-  const [tab, setTab] = useState<'chords' | 'details'>('chords');
+  const [tab, setTab] = useState<'chords' | 'details' | 'paste'>('chords');
   const lastTag = useRef<string | null>(null);
   const es = history.present;
   const text = useMemo(() => editableToText(es), [es]);
@@ -245,6 +246,12 @@ function Editor({ id, start }: { id: string; start: ESong }) {
           }}>
           Song details
         </button>
+        <button role="tab" className="chip" aria-selected={tab === 'paste'} onClick={() => {
+            setTab('paste');
+            setSelected(null);
+          }}>
+          Paste again
+        </button>
       </div>
 
       {tab === 'chords' ? (
@@ -276,8 +283,19 @@ function Editor({ id, start }: { id: string; start: ESong }) {
             ))}
           </div>
         </>
-      ) : (
+      ) : tab === 'details' ? (
         <Details meta={es.meta} onChange={(patch, tag) => apply(setMeta(es, patch), tag)} />
+      ) : (
+        <RepastePanel
+          current={parseSong(text, id)}
+          currentText={text}
+          onUse={(newText) => {
+            lastTag.current = null;
+            apply(toEditable(parseSong(newText, id)));
+            setTab('chords');
+            window.scrollTo(0, 0);
+          }}
+        />
       )}
 
       <section className="edit-more">

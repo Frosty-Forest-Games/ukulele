@@ -244,3 +244,38 @@ test('chords close together never overlap', async ({ page }) => {
     if (boxes[i].top === boxes[i - 1].top) expect(boxes[i].left).toBeGreaterThanOrEqual(boxes[i - 1].right - 0.5);
   }
 });
+
+test('paste the whole song again, keeping its details', async ({ page }) => {
+  await openEditor(page);
+  await page.getByRole('tab', { name: 'Paste again' }).click();
+  await page.getByLabel('Paste the song here').fill(`[Verse 1]
+Am          G
+Brand new words here
+F           E7
+And a second line`);
+  await expect(page.locator('.preview-title')).toContainText('Departed · Bridge City Sinners');
+  await page.getByRole('button', { name: 'Use this version' }).click();
+  await expect(page.getByRole('tab', { name: 'Chords' })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Departed' })).toBeVisible();
+  const text = (await saved(page))!;
+  expect(text).toContain('[Am]Brand new wo[G]rds here');
+  expect(text).toContain('{key: Am}'); // details kept
+  expect(text).not.toContain('motherfuckers');
+});
+
+test('fill in the song, change a word, use it', async ({ page }) => {
+  await openEditor(page);
+  await page.getByRole('tab', { name: 'Paste again' }).click();
+  await page.getByRole('button', { name: 'Fill in this song' }).click();
+  const box = page.getByLabel('Paste the song here');
+  const filled = await box.inputValue();
+  expect(filled.startsWith('Departed\nBridge City Sinners\n')).toBe(true);
+  await box.fill(filled.replace('fancy shoes', 'fancy boots'));
+  await page.getByRole('button', { name: 'Use this version' }).click();
+  await page.getByRole('button', { name: 'Save' }).click();
+  const text = (await saved(page))!;
+  expect(text).toContain('fancy boots');
+  expect(text).toContain('[F7]flat top fancy boots');
+  expect(text).toContain('Play those [Am]goddamn [Am/B]Saint James [Am/C]blues');
+});

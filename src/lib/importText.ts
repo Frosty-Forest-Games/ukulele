@@ -4,7 +4,8 @@
 // Each chord is pinned to the exact letter it sits over in the pasted text.
 // Words are never changed, except that look-alike letters from other alphabets
 // hidden inside English words are swapped for the normal letter (see fixLookalikes).
-// This file must not import anything: the bulk-import script runs it directly.
+// This file must not import anything (type-only imports are fine): the bulk-import script runs it directly.
+import type { Song } from './song';
 
 const CHORD_RE =
   /^[A-G](?:#|b)?(?:maj|min|m|M|dim|aug|sus|add|\+|°|ø)?\d*(?:(?:maj|min|sus|add|dim|aug|b|#|\+|-)\d+)*(?:\([^)]*\))?(?:\/[A-G](?:#|b)?)?$/;
@@ -195,6 +196,12 @@ export function convertChordSheet(source: string, options: ImportOptions = {}): 
       continue;
     }
 
+    // Pronunciation / translation lines and comments written in song-file style stay as they are.
+    if (/^@(en|ru|mean-en|mean-ru)\s*:/.test(trimmed) || /^\{\s*(comment|c|ci|comment_italic)\s*:.*\}$/.test(trimmed)) {
+      body.push(trimmed);
+      continue;
+    }
+
     const fixed = fixLookalikes(line);
     if (fixed.fixed) {
       lookalikes += fixed.fixed;
@@ -252,4 +259,48 @@ export function keepSongDetails(newText: string, oldText: string): string {
   }
   const header = [...merged].map(([name, value]) => `{${name}: ${value}}`);
   return [...header, fresh.body.replace(/^\n*/, '\n')].join('\n');
+}
+
+/**
+ * A song as plain text, chords on their own line above the words: the same
+ * shape as text pasted from a chords website, so it can be edited as a whole
+ * and pasted back in. Words are kept exactly.
+ */
+export function songToChordSheet(song: Song): string {
+  const out: string[] = [song.meta.title, song.meta.artist, ''];
+  const KIND_LABEL: Record<string, string> = {
+    verse: 'Verse', chorus: 'Chorus', bridge: 'Bridge', intro: 'Intro', outro: 'Outro', instrumental: 'Instrumental', tab: 'Tab',
+  };
+  for (const section of song.sections) {
+    const label = section.label || KIND_LABEL[section.kind];
+    if (label) out.push(`[${sectionLabel(`[${label}]`) ? label : KIND_LABEL[section.kind] ?? 'Verse'}]`);
+    for (const line of section.lines) {
+      if (line.kind === 'lyric') {
+        let words = '';
+        let chordLine = '';
+        for (const chunk of line.chunks) {
+          if (chunk.chord) {
+            const at = Math.max(words.length, chordLine.length ? chordLine.length + 1 : 0);
+            chordLine = chordLine.padEnd(at, ' ') + chunk.chord;
+          }
+          words += chunk.text;
+        }
+        if (chordLine) out.push(chordLine);
+        out.push(words.trim() ? words : ' ');
+        const x = line.extras;
+        if (x.en) out.push(`@en: ${x.en}`);
+        if (x.ru) out.push(`@ru: ${x.ru}`);
+        if (x.meanEn) out.push(`@mean-en: ${x.meanEn}`);
+        if (x.meanRu) out.push(`@mean-ru: ${x.meanRu}`);
+      } else if (line.kind === 'chords') {
+        out.push(line.chords.join('  '));
+      } else if (line.kind === 'tab') {
+        out.push(line.text);
+      } else {
+        out.push(`{comment: ${line.text}}`);
+      }
+    }
+    out.push('');
+  }
+  return out.join('\n').replace(/\n+$/, '\n');
 }

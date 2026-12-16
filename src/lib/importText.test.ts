@@ -131,3 +131,29 @@ describe('keepSongDetails', () => {
     expect(song.plainText).toBe('la'); // the words come from the new conversion
   });
 });
+
+import { parseSong as _parse } from './song';
+import { convertPaste as _convert } from './importPaste';
+import { songToChordSheet } from './importText';
+
+describe('songToChordSheet', () => {
+  it('round-trips a song through plain text without changing words or chords', async () => {
+    const fs = await import('node:fs');
+    for (const file of ['songs/departed.cho', 'songs/the-man-with-the-skeleton-arms.cho']) {
+      const song = _parse(fs.readFileSync(file, 'utf8'), 'x');
+      const sheet = songToChordSheet(song);
+      const back = _parse(_convert(sheet, { title: '', artist: '', language: '', spotify: '', added: '' }).text, 'x');
+      expect(back.meta.title).toBe(song.meta.title);
+      expect(back.plainText.replace(/\s+/g, ' ').trim()).toBe(song.plainText.replace(/\s+/g, ' ').trim());
+      expect(back.chords).toEqual(song.chords);
+      expect(back.sections.map((s) => s.label)).toEqual(song.sections.map((s) => s.label));
+    }
+  });
+
+  it('keeps pronunciation lines', () => {
+    const song = _parse('{title: Hola song}\n{artist: Someone}\n[C]Hola amigo\n@en: OH-la ah-MEE-go', 'x');
+    const back = _parse(_convert(songToChordSheet(song), { title: '', artist: '', language: '', spotify: '', added: '' }).text, 'x');
+    const line = back.sections[0].lines[0];
+    expect(line.kind === 'lyric' && line.extras.en).toBe('OH-la ah-MEE-go');
+  });
+});

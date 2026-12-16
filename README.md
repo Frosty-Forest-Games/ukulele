@@ -21,6 +21,9 @@ works without internet too.
   between them, or tap **Choose song files** and pick several files. Check the list (type a title or
   artist where one is missing, untick any you don't want), then tap **Save**.
 - The words are never changed. To fix chords or details later, open the song and tap **Edit**.
+- To replace a whole song, or change any of its words: open the song, tap **Edit → Paste again**. Paste
+  the new version (or tap **Fill in this song** and change the text), tap **Use this version**, then
+  **Save**. The song's key, tags, tempo and Spotify link are kept.
 
 ### Sync a new device
 
