@@ -53,3 +53,22 @@ function pluck(a: AudioContext, out: AudioNode, hz: number, t: number) {
     o.stop(t + length + 0.05);
   }
 }
+
+/** A short, soft two-note chime (a string is in tune). */
+export function chime() {
+  const a = audio();
+  if (!a) return;
+  const t = a.currentTime + 0.01;
+  [1318.5, 1760].forEach((hz, i) => {
+    const o = a.createOscillator();
+    const g = a.createGain();
+    o.type = 'sine';
+    o.frequency.value = hz;
+    g.gain.setValueAtTime(0.0001, t + i * 0.09);
+    g.gain.exponentialRampToValueAtTime(0.12, t + i * 0.09 + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.09 + 0.25);
+    o.connect(g).connect(a.destination);
+    o.start(t + i * 0.09);
+    o.stop(t + i * 0.09 + 0.3);
+  });
+}

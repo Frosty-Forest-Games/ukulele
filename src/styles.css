@@ -2414,119 +2414,217 @@ input[type='password'] {
 .tuner {
   display: grid;
   gap: 14px;
-  justify-items: start;
-}
-
-.tuner-strings {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.tuner-string {
-  display: grid;
   justify-items: center;
-  gap: 2px;
-  min-width: 64px;
-  padding: 8px 10px;
-  border: 2px solid var(--line);
-  border-radius: 12px;
-  background: var(--bg);
-  cursor: pointer;
 }
 
-.tuner-string-name {
-  font-size: 1.4rem;
-  font-weight: 700;
-}
-
-.tuner-string.near {
-  border-color: var(--accent);
-}
-
-.tuner-string.in-tune {
-  border-color: #2e8b57;
-  background: color-mix(in srgb, #2e8b57 15%, var(--bg));
+.tuner > p {
+  justify-self: start;
 }
 
 .tuner-display {
+  display: grid;
+  justify-items: center;
   width: 100%;
-  max-width: 460px;
-  text-align: center;
+  max-width: 420px;
+}
+
+.tuner-dial {
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+}
+
+.dial-track {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 14;
+  stroke-linecap: round;
+}
+
+.dial-zone {
+  fill: none;
+  stroke: #2e9d5b;
+  stroke-width: 14;
+}
+
+.dial-tick {
+  stroke: var(--muted);
+  stroke-width: 2;
+}
+
+.dial-tick.zero {
+  stroke: var(--text);
+  stroke-width: 3;
+}
+
+.dial-label {
+  fill: var(--muted);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.dial-needle {
+  transition: transform 0.12s linear;
+}
+
+.dial-needle line {
+  stroke: var(--accent);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.dial-needle circle {
+  fill: var(--accent);
+}
+
+.dial-needle.in-tune line {
+  stroke: #2e9d5b;
+}
+
+.dial-needle.in-tune circle {
+  fill: #2e9d5b;
+}
+
+.dial-needle.idle {
+  opacity: 0.35;
 }
 
 .tuner-note {
-  font-size: 3.4rem;
+  margin-top: -14px;
+  font-size: 2.6rem;
   font-weight: 800;
-  line-height: 1.1;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .tuner-display.in-tune .tuner-note,
 .tuner-display.in-tune .tuner-advice {
-  color: #2e8b57;
-}
-
-.tuner-meter {
-  position: relative;
-  height: 46px;
-  margin: 10px 0 4px;
-  border-radius: 10px;
-  background: linear-gradient(90deg, var(--accent-soft), var(--surface) 45%, color-mix(in srgb, #2e8b57 25%, var(--surface)) 50%, var(--surface) 55%, var(--accent-soft));
-  border: 1px solid var(--line);
-}
-
-.tuner-center {
-  position: absolute;
-  left: 50%;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  background: #2e8b57;
-}
-
-.tuner-needle {
-  position: absolute;
-  top: 4px;
-  bottom: 4px;
-  width: 4px;
-  margin-left: -2px;
-  border-radius: 2px;
-  background: var(--text);
-  transition: left 0.12s;
-}
-
-.tuner-scale {
-  position: absolute;
-  bottom: -18px;
-  font-size: 0.7rem;
-  color: var(--muted);
-}
-
-.tuner-scale.low {
-  left: 0;
-}
-
-.tuner-scale.high {
-  right: 0;
+  color: #2e9d5b;
 }
 
 .tuner-advice {
-  margin: 22px 0 0;
-  min-height: 1.4em;
-  font-weight: 600;
+  min-height: 1.5em;
+  margin: 10px 0 0;
+  font-weight: 700;
+  font-size: 1.1rem;
+  text-align: center;
 }
 
 .tuner-cents {
+  font-weight: 500;
   color: var(--muted);
-  font-weight: 400;
 }
 
-.tuner-pick {
-  margin: 0;
+.tuner-head-wrap {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: 100%;
 }
 
-.tuner-pick button {
-  min-width: 48px;
+.tuner-head {
+  position: relative;
+  width: min(100%, 300px);
+}
+
+.tuner-head img {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  pointer-events: none;
+}
+
+.tuner-peg {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border: 3px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.2);
+  touch-action: manipulation;
+}
+
+.tuner-peg-name {
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.tuner-peg[aria-checked='true'] {
+  border-color: var(--accent);
+}
+
+.tuner-peg.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.tuner-peg.done {
+  border-color: #2e9d5b;
+}
+
+.tuner-peg.in-tune {
+  border-color: #2e9d5b;
+  background: #2e9d5b;
+  color: #fff;
+}
+
+.tuner-peg-tick {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 22px;
+  height: 22px;
+  padding: 2px;
+  border-radius: 50%;
+  background: #2e9d5b;
+  color: #fff;
+}
+
+.tuner-turn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 8px 3px 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tuner-turn.left {
+  left: calc(100% + 6px);
+}
+
+.tuner-turn.right {
+  right: calc(100% + 6px);
+}
+
+.tuner-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.tuner-strings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }
 
 .floating-metronome {

@@ -41,7 +41,7 @@ export default defineConfig({
       },
       workbox: {
         // Save every app file on the device so it works offline.
-        globPatterns: ['**/*.{js,css,html,png,svg,ico,webmanifest,json}'],
+        globPatterns: ['**/*.{js,css,html,png,webp,svg,ico,webmanifest,json}'],
         navigateFallback: '/ukulele/index.html',
       },
     }),
