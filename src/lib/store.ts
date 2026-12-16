@@ -62,8 +62,6 @@ export interface Settings {
   metronomeSound: MetronomeSound;
   /** Text size in performance mode (rem). */
   perfTextSize: number;
-  /** Songs in two columns on wide screens. */
-  twoColumns: boolean;
   /** Statuses "Play something" picks from. */
   playStatuses: Status[];
 }
@@ -99,7 +97,6 @@ export const DEFAULT_SETTINGS: Settings = {
   myChords: [],
   langDefaults: {},
   playStatuses: ['unlearned', 'learning', 'learned'],
-  twoColumns: false,
   perfTextSize: 1.6,
   metronomeSound: 'click',
 };

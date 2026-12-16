@@ -105,24 +105,6 @@ test('tabs show only in the "Chords + tabs" view', async ({ page }) => {
   expect(options).not.toContain('Chords + tabs');
 });
 
-test('two columns on wide screens', async ({ page }, info) => {
-  await seed(page, {});
-  await page.goto('./#/song/departed');
-  const button = page.getByRole('button', { name: 'Two columns' });
-  if (info.project.name === 'phone') {
-    await expect(button).toBeHidden();
-    return;
-  }
-  await page.setViewportSize({ width: 1400, height: 900 });
-  await button.click();
-  await expect(page.locator('.sheet')).toHaveCSS('column-count', '2');
-  const sections = page.locator('.sheet-section');
-  const xs = await sections.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
-  expect(new Set(xs).size).toBeGreaterThan(1); // some sections in the second column
-  await button.click();
-  await expect(page.locator('.sheet')).toHaveCSS('column-count', 'auto');
-});
-
 test('performance mode: big text, page turns by tap and keys', async ({ page }) => {
   await seed(page, {});
   await page.goto('./#/song/departed');
@@ -165,4 +147,16 @@ test('performance mode: big text, page turns by tap and keys', async ({ page }) 
 
   await page.keyboard.press('Escape');
   await expect(perf).toHaveCount(0);
+});
+
+test('songs are always one continuous column, even on wide screens', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.goto('./');
+  await page.evaluate(() => localStorage.setItem('ukulele-data', JSON.stringify({ version: 1, songs: {}, settings: { twoColumns: true }, userSongs: {} })));
+  await page.reload();
+  await page.goto('./#/song/departed');
+  await expect(page.getByRole('button', { name: 'Two columns' })).toHaveCount(0);
+  expect(await page.locator('.sheet').evaluate((el) => getComputedStyle(el).columnCount)).toBe('auto');
+  const xs = await page.locator('.sheet-section').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
+  expect(new Set(xs).size).toBe(1);
 });

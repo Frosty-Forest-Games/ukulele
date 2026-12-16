@@ -89,7 +89,7 @@ export default function PerformanceView({ song, view, chord, extras, onExit }: P
       )}
       <div
         ref={scroller}
-        className={settings.twoColumns ? 'perf-scroll two-columns' : 'perf-scroll'}
+        className="perf-scroll"
         style={{ fontSize: `${size}rem` }}
         data-testid="perf-scroll"
         onClick={(e) => {

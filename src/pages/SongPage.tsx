@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
-  Columns2,
   Maximize2,
   Timer,
   Printer,
@@ -481,14 +480,6 @@ export default function SongPage() {
             <Maximize2 size={18} aria-hidden /> Perform
           </button>
           <button
-            className={settings.twoColumns ? 'icon-button wide-only active' : 'icon-button wide-only'}
-            aria-label="Two columns"
-            aria-pressed={settings.twoColumns}
-            onClick={() => updateSettings({ twoColumns: !settings.twoColumns })}
-          >
-            <Columns2 size={18} aria-hidden />
-          </button>
-          <button
             className="icon-button"
             aria-label={isDark ? 'Light theme' : 'Dark theme'}
             onClick={() => updateSettings({ theme: isDark ? 'light' : 'dark' })}
@@ -510,7 +501,7 @@ export default function SongPage() {
 
       <div
         ref={sheetRef}
-        className={settings.twoColumns ? 'sheet-wrap two-columns' : 'sheet-wrap'}
+        className="sheet-wrap"
         style={{ fontSize: `${textSize}rem` }}
         onClick={() => {
           // While auto-scroll is on, tapping the song pauses or resumes it.
