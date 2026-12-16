@@ -43,6 +43,8 @@ export interface SongState {
   easy?: boolean;
   /** Capo fret chosen in the app (the chords shown are then shapes). */
   capo?: number;
+  /** "My key": the transpose (half-steps) the owner chose as this song's main version. */
+  myKey?: number;
 }
 
 export interface Settings {

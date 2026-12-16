@@ -37,6 +37,7 @@ export const SYNCED_SONG_FIELDS = [
   'reviewStep',
   'easy',
   'capo',
+  'myKey',
 ] as const satisfies readonly (keyof SongState)[];
 
 // Settings that sync. Theme and text size stay per device (a phone and a

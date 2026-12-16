@@ -383,3 +383,33 @@ test('pointing at a chord shows its chart (computer)', async ({ page }, info) =>
   await page.mouse.move(5, 5);
   await expect(card).toHaveCount(0);
 });
+
+test('my key: keep a transposed version as the song\'s main one', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() => localStorage.clear());
+  await page.goto('./#/song/departed');
+  await page.reload();
+  const first = page.locator('.chunk .chord').first();
+  const up = page.getByRole('button', { name: 'Transpose up a half-step' });
+  await up.click();
+  await up.click();
+  await page.getByRole('button', { name: 'My key' }).click();
+  await expect(page.getByRole('button', { name: 'My key' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.song-facts')).toContainText('Key Bm · my key (original Am)');
+
+  // Trying another key, then leaving: the song opens in my key again.
+  await up.click();
+  await expect(first).toHaveText('Cm');
+  await page.getByRole('button', { name: 'Back to my key (Bm)' }).click();
+  await expect(first).toHaveText('Bm');
+  await up.click();
+  await page.goto('./#/library');
+  await page.goto('./#/song/departed');
+  await expect(page.locator('.chunk .chord').first()).toHaveText('Bm');
+
+  // Tapping it again stops using it.
+  await page.getByRole('button', { name: 'My key' }).click();
+  await page.getByRole('button', { name: 'Back to the original key' }).click();
+  await expect(first).toHaveText('Am');
+  await expect(page.getByRole('button', { name: 'My key' })).toHaveCount(0);
+});

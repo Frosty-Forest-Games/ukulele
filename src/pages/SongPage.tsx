@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   Maximize2,
   Timer,
+  Star,
   Printer,
   WandSparkles,
   Hourglass,
@@ -133,7 +134,11 @@ export default function SongPage() {
   // Coming from the previous song of a setlist while it was scrolling: keep scrolling.
   const keepScrolling = !!(location.state as { scroll?: boolean } | null)?.scroll;
   useEffect(() => {
-    if (songId) updateSong(songId, { lastOpened: Date.now() });
+    if (songId) {
+      // A song with "my key" always opens in it.
+      const mine = getDeviceData().songs[songId]?.myKey;
+      updateSong(songId, mine !== undefined ? { lastOpened: Date.now(), transpose: mine, capo: undefined } : { lastOpened: Date.now() });
+    }
     setScrollMode(keepScrolling);
     setPlaying(keepScrolling);
     setPopupChord(null);
@@ -199,8 +204,12 @@ export default function SongPage() {
     updateSettings({ textSize: Math.round(Math.min(TEXT_MAX, Math.max(TEXT_MIN, v)) * 10) / 10 });
   const setSteps = (v: number) => updateSong(song.id, { transpose: v });
 
+  const myKey = state?.myKey;
+  const atMyKey = myKey !== undefined && steps === myKey;
   const keyText = t.key
-    ? steps && t.originalKey
+    ? atMyKey && steps
+      ? `Key ${t.key} · my key (original ${t.originalKey})`
+      : steps && t.originalKey
       ? `Key ${t.key} (from ${t.originalKey})`
       : `Key ${t.key}${t.keyIsGuess ? ' (guessed)' : ''}`
     : undefined;
@@ -338,10 +347,31 @@ export default function SongPage() {
           >
             <WandSparkles size={16} aria-hidden /> Easier
           </button>
+          {(steps !== 0 || myKey !== undefined) && (
+            <button
+              className={atMyKey ? 'chip-button active' : 'chip-button'}
+              aria-pressed={atMyKey}
+              title={atMyKey ? 'This is your key for this song. Tap to stop using it.' : 'Keep this key as the main version of the song'}
+              onClick={() => updateSong(song.id, { myKey: atMyKey ? undefined : steps })}
+            >
+              <Star size={16} aria-hidden fill={atMyKey ? 'currentColor' : 'none'} /> My key
+            </button>
+          )}
+          {myKey !== undefined && !atMyKey && (
+            <button
+              className="icon-button"
+              aria-label={`Back to my key (${transposer(m.key, song.chords, myKey).key ?? ''})`}
+              title="Back to my key"
+              onClick={() => updateSong(song.id, { transpose: myKey, capo: undefined })}
+            >
+              <Star size={18} aria-hidden />
+            </button>
+          )}
           {(steps !== 0 || capo > 0) && (
             <button
               className="icon-button"
               aria-label="Back to the original key"
+              title="Back to the original key"
               onClick={() => updateSong(song.id, { transpose: 0, capo: undefined })}
             >
               <RotateCcw size={18} aria-hidden />
