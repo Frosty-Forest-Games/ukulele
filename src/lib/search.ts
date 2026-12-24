@@ -17,7 +17,7 @@ export const COLLECTIONS: { value: Collection; label: string }[] = [
   { value: 'recent', label: 'Recent' },
   { value: 'learning', label: 'Learning' },
   { value: 'learned', label: 'Learned' },
-  { value: 'unlearned', label: 'Unlearned' },
+  { value: 'unlearned', label: 'To learn' },
   { value: 'archived', label: 'Archived' },
 ];
 

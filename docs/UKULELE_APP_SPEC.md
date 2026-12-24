@@ -32,7 +32,7 @@ Owner is not a programmer: explain things in plain words, no jargon.
 
 | Status | Meaning |
 | --- | --- |
-| Unlearned | In the library, in regular rotation (default) |
+| To learn | In the library, in regular rotation (default) |
 | Learning | Practising now — pinned shelf on Home |
 | Learned | Can play and sing it — comes back for refresh reviews |
 | Archived | Out of rotation, hidden, restorable |
@@ -208,7 +208,7 @@ G|-------------|
 | Section | Contents |
 | --- | --- |
 | Home | Learning shelf, refresh reviews due, Song of the day, Play something, recently opened |
-| Library | Songs / Artists, search, filters, sort, status views (Learned / Learning / Unlearned / Archive) |
+| Library | Songs / Artists, search, filters, sort, status views (Learned / Learning / To learn / Archive) |
 | Practice | Tuner, metronome, chord change trainer, practice log |
 | Chords | Chord library, My chords, strumming patterns, tab guide |
 | More | Import, setlists, settings (tuning, left-handed, theme, pronunciation defaults), backup |

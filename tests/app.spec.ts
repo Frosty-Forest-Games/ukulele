@@ -140,7 +140,7 @@ test('archived songs are hidden, and can be restored', async ({ page }) => {
   await page.getByRole('tab', { name: /Archive/ }).click();
   await expect(page.locator('.song-card .song-title')).toHaveText(['Departed']);
   await page.getByRole('button', { name: 'Options for Departed' }).click();
-  await page.getByRole('menuitemradio', { name: 'Unlearned' }).click();
+  await page.getByRole('menuitemradio', { name: 'To learn' }).click();
   await expect(page.getByText('The archive is empty')).toBeVisible();
 });
 

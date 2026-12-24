@@ -58,7 +58,7 @@ test('play something picks from the chosen statuses', async ({ page }) => {
 
   // Only archived songs: picks the archived one.
   await page.goto('./');
-  for (const s of ['Unlearned', 'Learning', 'Learned']) await group.getByRole('button', { name: s, exact: true }).click();
+  for (const s of ['To learn', 'Learning', 'Learned']) await group.getByRole('button', { name: s, exact: true }).click();
   await group.getByRole('button', { name: 'Archived' }).click();
   await page.getByRole('button', { name: 'Pick a song for me' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Departed' })).toBeVisible();

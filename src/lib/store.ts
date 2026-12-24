@@ -13,7 +13,7 @@ export type PronMode = 'off' | 'en' | 'ru' | 'en+ru';
 export type TransMode = 'off' | 'en' | 'ru';
 
 export const STATUSES: { value: Status; label: string }[] = [
-  { value: 'unlearned', label: 'Unlearned' },
+  { value: 'unlearned', label: 'To learn' },
   { value: 'learning', label: 'Learning' },
   { value: 'learned', label: 'Learned' },
   { value: 'archived', label: 'Archived' },

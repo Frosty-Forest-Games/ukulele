@@ -21,13 +21,13 @@ export function DifficultyDots({ level }: { level?: number }) {
 }
 
 const STATUS_LABEL: Record<Status, string> = {
-  unlearned: 'Unlearned',
+  unlearned: 'To learn',
   learning: 'Learning',
   learned: 'Learned',
   archived: 'Archived',
 };
 
-/** Shows Learning / Learned / Archived. Unlearned is the normal state, so it shows nothing. */
+/** Shows Learning / Learned / Archived. "To learn" is the normal state, so it shows nothing. */
 export function StatusBadge({ status }: { status: Status }) {
   if (status === 'unlearned') return null;
   return <span className={`status-badge status-${status}`}>{STATUS_LABEL[status]}</span>;
