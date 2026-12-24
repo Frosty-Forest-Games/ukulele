@@ -37,7 +37,8 @@ import {
 import SetlistBar from '../components/SetlistBar';
 import SetlistMenuButton from '../components/SetlistMenuButton';
 import EasierPanel from '../components/EasierPanel';
-import { simplifyChord } from '../lib/easier';
+import { songChords } from '../lib/easier';
+import { ownNames, ownNote, ownView } from '../lib/ownChords';
 import { loopChoices } from '../lib/loop';
 import { useAutoScroll } from '../lib/useAutoScroll';
 import { hasTabs } from '../lib/search';
@@ -152,31 +153,14 @@ export default function SongPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [songId, stopTimer]);
 
-  const t = useMemo(
-    () => (song ? transposer(song.meta.key, song.chords, steps) : null),
-    [song, steps],
-  );
   const stop = useCallback(() => setPlaying(false), []);
   const easy = !!state?.easy;
   const capo = state?.capo ?? 0;
-  // A chord as shown: in the current key, and simpler when Easy chords is on.
-  const chordFn = useMemo(
-    () => (raw: string) => (t ? (easy ? simplifyChord(t.chord(raw)) : t.chord(raw)) : raw),
-    [t, easy],
-  );
-  // For a simplified chord: the chord it stands in for.
-  const chordFrom = useMemo(
-    () => (raw: string) => {
-      if (!t || !easy) return undefined;
-      const full = t.chord(raw);
-      return simplifyChord(full) !== full ? full : undefined;
-    },
-    [t, easy],
-  );
-  // Every chord in the song, in the current key, each once.
-  const shownChords = useMemo(
-    () => (song ? [...new Set(song.chords.map(chordFn))].filter((c) => /^[A-G]/.test(c)) : []),
-    [song, chordFn],
+  const own = ownNames(data);
+  // Each chord as shown: in the current key, and simpler when Easy chords is on.
+  const shown = useMemo(
+    () => (song ? songChords(song, { transpose: steps, easy, capo }, own) : null),
+    [song, steps, easy, capo, own],
   );
   const [loop, setLoop] = useState<number | null>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -186,7 +170,7 @@ export default function SongPage() {
   );
   useAutoScroll(playing, speed, stop, getLoop);
 
-  if (!song || !t) {
+  if (!song || !shown) {
     return (
       <div className="page">
         <h1>Song not found</h1>
@@ -196,6 +180,11 @@ export default function SongPage() {
   }
 
   const m = song.meta;
+  const ownProblems = shown.shown.flatMap((name) => {
+    const v = ownView(name, data);
+    return v && (v.fit === 'other' || v.fit === 'none') ? [{ name, text: ownNote(v) }] : [];
+  });
+  const { t, soundsIn, chord: chordFn, chordFrom, shown: shownChords } = shown;
   const setId = new URLSearchParams(location.search).get('set');
   const practised = songTotals(data.log).get(song.id) ?? 0;
   const loops = loopChoices(song, view);
@@ -213,7 +202,6 @@ export default function SongPage() {
       ? `Key ${t.key} (from ${t.originalKey})`
       : `Key ${t.key}${t.keyIsGuess ? ' (guessed)' : ''}`
     : undefined;
-  const soundsIn = capo ? transposer(m.key, song.chords, steps + capo).key : undefined;
   const facts = [
     capo ? `Capo ${capo} · shapes in ${t.key ?? '?'} · sounds in ${soundsIn ?? '?'}` : keyText,
     m.capo && `Capo ${m.capo}`,
@@ -537,6 +525,15 @@ export default function SongPage() {
       )}
       {showMetronome && !metronomeInView && <FloatingMetronome raised={scrollMode} />}
 
+      {ownProblems.length > 0 && (
+        <ul className="own-warning small" aria-label="Your own chords in this key">
+          {ownProblems.map((p) => (
+            <li key={p.name}>
+              <strong>{p.name}:</strong> {p.text}
+            </li>
+          ))}
+        </ul>
+      )}
       <ChordSection chords={shownChords} songId={song.id} onChord={setPopupChord} />
 
       <div

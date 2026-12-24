@@ -9,6 +9,7 @@ import { languageName } from '../lib/language';
 import { normalize } from '../lib/search';
 import { saveUserSong, useDeviceData } from '../lib/store';
 import { transposer } from '../lib/chords';
+import { ownNames } from '../lib/ownChords';
 import LanguageField from '../components/LanguageField';
 import SongSheet from '../components/SongSheet';
 
@@ -19,6 +20,7 @@ const today = () => {
 
 export default function ImportPage() {
   const data = useDeviceData();
+  const own = ownNames(data);
   const { songs, artists } = useLibrary();
   const navigate = useNavigate();
   const [paste, setPaste] = useState('');
@@ -31,9 +33,9 @@ export default function ImportPage() {
   const result = useMemo(
     () =>
       deferredPaste.trim()
-        ? convertPaste(deferredPaste, { title, artist, language, spotify, added: today() })
+        ? convertPaste(deferredPaste, { title, artist, language, spotify, added: today() }, [...own.keys()])
         : null,
-    [deferredPaste, title, artist, language, spotify],
+    [deferredPaste, title, artist, language, spotify, own],
   );
   const meta = result?.song.meta;
   const duplicate =
@@ -41,7 +43,7 @@ export default function ImportPage() {
     songs.find(
       (s) => normalize(s.meta.title) === normalize(meta.title) && normalize(s.meta.artist) === normalize(meta.artist),
     );
-  const t = useMemo(() => (result ? transposer(result.song.meta.key, result.song.chords, 0) : null), [result]);
+  const t = useMemo(() => (result ? transposer(result.song.meta.key, result.song.chords, 0, own) : null), [result, own]);
 
   const save = (thenEdit: boolean) => {
     if (!result) return;

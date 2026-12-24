@@ -1,7 +1,9 @@
 // Making songs easier to play: simpler chords, and keys or capo positions
 // whose chord shapes are easier on the ukulele.
 import { parseChordName } from './chordTheory';
-import { transposer } from './chords';
+import { transposer, type OwnNames } from './chords';
+import { ownNames, ownView } from './ownChords';
+import type { DeviceData } from './store';
 import { voicingsFor, type TuningId } from './voicings';
 
 // Each chord type and the simpler type that sounds close enough.
@@ -41,7 +43,9 @@ export function simplifyChord(name: string): string {
 const UNKNOWN = 8;
 
 /** How hard a chord is: the score of its easiest shape (lower is easier). */
-export function chordDifficulty(name: string, tuning: TuningId): number {
+export function chordDifficulty(name: string, tuning: TuningId, data?: DeviceData): number {
+  const own = data && ownView(name, data);
+  if (own) return own.voicing?.score ?? UNKNOWN;
   const info = parseChordName(name);
   if (!info) return 0; // N.C. and the like: nothing to play
   const best = voicingsFor(info, tuning)[0];
@@ -49,8 +53,8 @@ export function chordDifficulty(name: string, tuning: TuningId): number {
 }
 
 /** How hard a set of chords is: mostly the average, partly the hardest one. */
-export function chordsDifficulty(chords: string[], tuning: TuningId): number {
-  const scores = [...new Set(chords)].map((c) => chordDifficulty(c, tuning)).filter((s) => s > 0);
+export function chordsDifficulty(chords: string[], tuning: TuningId, data?: DeviceData): number {
+  const scores = [...new Set(chords)].map((c) => chordDifficulty(c, tuning, data)).filter((s) => s > 0);
   if (!scores.length) return 0;
   const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
   return Math.round((avg * 0.7 + Math.max(...scores) * 0.3) * 10) / 10;
@@ -90,11 +94,13 @@ export function easierOptions(
   steps: number,
   tuning: TuningId,
   simplify = false,
+  data?: DeviceData, // for the owner's own chords
 ): { now: number; keys: KeyOption[]; capos: KeyOption[] } {
+  const own = data && ownNames(data);
   const shown = (s: number) => {
-    const t = transposer(originalKey, chords, s);
-    const list = [...new Set(chords.map(t.chord).map((c) => (simplify ? simplifyChord(c) : c)))];
-    return list.filter((c) => parseChordName(c));
+    const t = transposer(originalKey, chords, s, own);
+    const list = chords.filter((c) => isShownChord(c, own)).map((c) => (simplify && !own?.has(c) ? simplifyChord(t.chord(c)) : t.chord(c)));
+    return [...new Set(list)];
   };
   const option = (s: number, capo: number): KeyOption => {
     const list = shown(s);
@@ -103,10 +109,10 @@ export function easierOptions(
       capo,
       key: transposer(originalKey, chords, s).key,
       chords: list,
-      score: chordsDifficulty(list, tuning),
+      score: chordsDifficulty(list, tuning, data),
     };
   };
-  const now = chordsDifficulty(shown(steps), tuning);
+  const now = chordsDifficulty(shown(steps), tuning, data);
   const keys: KeyOption[] = [];
   for (let s = -5; s <= 6; s++) {
     if (s === normShift(steps)) continue;
@@ -123,21 +129,30 @@ export function easierOptions(
   };
 }
 
+/** Whether a chord written in a song gets a chart (N.C. and the like don't). */
+function isShownChord(raw: string, own?: OwnNames): boolean {
+  return !!own?.has(raw) || /^[A-G]/.test(raw);
+}
+
 /** How a song's chords are shown with its saved key, capo and easy-chords choices. */
 export function songChords(
   song: { meta: { key?: string }; chords: string[] },
   state: { transpose?: number; easy?: boolean; capo?: number } | undefined,
+  own?: OwnNames,
 ) {
   const steps = state?.transpose ?? 0;
   const capo = state?.capo ?? 0;
   const easy = !!state?.easy;
-  const t = transposer(song.meta.key, song.chords, steps);
-  const chord = (raw: string) => (easy ? simplifyChord(t.chord(raw)) : t.chord(raw));
+  const t = transposer(song.meta.key, song.chords, steps, own);
+  // The owner's own chords are never swapped for simpler ones.
+  const chord = (raw: string) => (easy && !own?.has(raw) ? simplifyChord(t.chord(raw)) : t.chord(raw));
   const chordFrom = (raw: string) => {
-    if (!easy) return undefined;
+    if (!easy || own?.has(raw)) return undefined;
     const full = t.chord(raw);
     return simplifyChord(full) !== full ? full : undefined;
   };
   const soundsIn = capo ? transposer(song.meta.key, song.chords, steps + capo).key : undefined;
-  return { t, steps, capo, easy, chord, chordFrom, soundsIn };
+  /** Every chord to show a chart for, each once. */
+  const shown = [...new Set(song.chords.filter((c) => isShownChord(c, own)).map(chord))];
+  return { t, steps, capo, easy, chord, chordFrom, soundsIn, shown };
 }

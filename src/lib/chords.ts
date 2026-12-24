@@ -25,9 +25,19 @@ export interface ParsedChord {
   bass?: number;
 }
 
+// Everything that may follow the root in a normal chord name ("dim add4", "7#11", "maj7 no5", "(hold)").
+const SUFFIX_WORDS =
+  /\([^)]*\)|(?:add|omit|no)\s*[A-G][#b]?(?![a-z])|major|minor|maj|min|dim|aug|sus|add|omit|no|alt|ma|mi|m|M|°|ø|Δ|o(?=7|$)|b(?=\d)|\sv\d+$/g;
+
+/** True for names that aren't chord names, like "Spooky C" or "Dreamy" (a D, but "reamy" means nothing). */
+export function isMadeUpName(name: string): boolean {
+  const m = name.match(CHORD_PARTS);
+  return !m || /\p{L}/u.test(m[3].replace(SUFFIX_WORDS, ''));
+}
+
 export function parseChord(name: string): ParsedChord | null {
   const m = name.match(CHORD_PARTS);
-  if (!m) return null;
+  if (!m || isMadeUpName(name)) return null;
   return {
     root: noteIndex(m[1], m[2]),
     suffix: m[3],
@@ -39,13 +49,34 @@ export function isMinorSuffix(suffix: string): boolean {
   return /^(m|min|-)(?!aj)/.test(suffix);
 }
 
-/** Moves a chord up (positive) or down (negative) by half-steps. Unknown names (N.C.) stay as they are. */
-export function transposeChord(name: string, steps: number, flats = false): string {
-  if (steps % 12 === 0) return name;
-  const c = parseChord(name);
-  if (!c) return name;
+// A note inside the suffix: "C add F#".
+const INNER_NOTE = /((?:add|omit|no)\s*)([A-G])([#b]?)(?![a-z])/g;
+
+/** The owner's own chords: every name they go by (also earlier names) → the name now. */
+export type OwnNames = ReadonlyMap<string, string>;
+
+/**
+ * Moves a chord up (positive) or down (negative) by half-steps. Unknown names (N.C.) stay as they are.
+ * The owner's own chords with a made-up name show the shift: "Spooky C +2".
+ */
+export function transposeChord(name: string, steps: number, flats = false, own?: OwnNames): string {
+  const mine = own?.get(name);
+  const now = mine ?? name;
+  if (steps % 12 === 0) return now;
+  const c = parseChord(now);
+  if (!c) return mine === undefined ? name : `${mine} ${steps > 0 ? '+' : '−'}${Math.abs(steps)}`;
   const bass = c.bass !== undefined ? `/${noteName(c.bass + steps, flats)}` : '';
-  return noteName(c.root + steps, flats) + c.suffix + bass;
+  const suffix = c.suffix.replace(INNER_NOTE, (_, word, l, acc) => word + noteName(noteIndex(l, acc) + steps, flats));
+  return noteName(c.root + steps, flats) + suffix + bass;
+}
+
+/** What a chord name says apart from its root, so "Cdim add4" and "Ddim add4" compare as equal. */
+export function chordPattern(name: string): { root: number; pattern: string } | null {
+  const c = parseChord(name);
+  if (!c) return null;
+  const rel = (n: number) => `<${(n - c.root + 12) % 12}>`;
+  const suffix = c.suffix.replace(INNER_NOTE, (_, word, l, acc) => word + rel(noteIndex(l, acc)));
+  return { root: c.root, pattern: suffix + (c.bass !== undefined ? `/${rel(c.bass)}` : '') };
 }
 
 /** The song's key: from the file, or a guess from its first chord. */
@@ -67,7 +98,7 @@ export function keyUsesFlats(key: string | undefined): boolean {
 }
 
 /** Everything needed to show a song in another key. */
-export function transposer(key: string | undefined, chords: string[], steps: number) {
+export function transposer(key: string | undefined, chords: string[], steps: number, own?: OwnNames) {
   const original = songKey(key, chords);
   const shiftedKey = original ? transposeChord(original, steps, false) : undefined;
   const flats = keyUsesFlats(shiftedKey);
@@ -76,7 +107,7 @@ export function transposer(key: string | undefined, chords: string[], steps: num
     originalKey: original,
     key: newKey,
     keyIsGuess: !key,
-    chord: (name: string) => transposeChord(name, steps, flats),
+    chord: (name: string) => transposeChord(name, steps, flats, own),
   };
 }
 

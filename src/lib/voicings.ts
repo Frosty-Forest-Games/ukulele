@@ -34,6 +34,8 @@ export interface Voicing {
 }
 
 export const MAX_FRET = 12;
+/** The highest fret the owner can put a dot on. */
+export const NECK_FRETS = 15;
 const MAX_SPAN = 3; // lowest to highest fretted note: 4 frets
 
 // Well-known shapes for G C E A tuning (high or low G), written G C E A.
@@ -57,6 +59,12 @@ const cache = new Map<string, Voicing[]>();
 
 export function voicingId(frets: number[]): string {
   return frets.join(',');
+}
+
+/** Reads a shape from a link ("0,0,0,3"), or null if it isn't one. */
+export function readShape(text: string | null): number[] | null {
+  const frets = (text ?? '').split(',').map((f) => (/^-?\d+$/.test(f) ? Number(f) : NaN));
+  return frets.length === 4 && frets.every((f) => f >= -1 && f <= NECK_FRETS) ? frets : null;
 }
 
 /** All playable shapes for a chord in a tuning, easiest first. */
@@ -86,10 +94,14 @@ function generate(chord: ChordInfo, tuning: Tuning): Voicing[] {
 }
 
 function generateWith(chord: ChordInfo, tuning: Tuning, required: number[]): Voicing[] {
-  const allowed = new Set(chordTones(chord));
+  const standard = tuning.id === 'baritone' ? [] : (STANDARD_GCEA[chordKey(chord)] ?? []);
+  return search(new Set(chordTones(chord)), required, tuning, standard);
+}
+
+/** Every playable shape that uses only the `allowed` notes and has all the `required` ones. */
+function search(allowed: Set<number>, required: number[], tuning: Tuning, standard: string[]): Voicing[] {
   const open = tuning.midi.map((m) => m % 12);
   const n = open.length;
-  const standard = tuning.id === 'baritone' ? [] : (STANDARD_GCEA[chordKey(chord)] ?? []);
 
   // For each string, the frets (and "not played") that give a chord note.
   const options = open.map((o) => {
@@ -122,6 +134,48 @@ function generateWith(chord: ChordInfo, tuning: Tuning, required: number[]): Voi
   );
 }
 
+/** Playable shapes with exactly these notes (0–11), easiest first. */
+export function shapesWithNotes(notes: number[], tuningId: TuningId): Voicing[] {
+  return search(new Set(notes), notes, getTuning(tuningId), []);
+}
+
+/** Whether a shape is one of the well-known ones for a chord ("0:6" = C6). */
+export function isStandardShape(key: string, frets: number[], tuningId: TuningId): boolean {
+  return tuningId !== 'baritone' && !!STANDARD_GCEA[key]?.includes(frets.join(''));
+}
+
+/** Any shape the owner made, ready to draw (also ones the app would never suggest). */
+export function voicingFromFrets(frets: number[]): Voicing {
+  const fretted = frets.filter((f) => f > 0);
+  const minF = fretted.length ? Math.min(...fretted) : 0;
+  const maxF = fretted.length ? Math.max(...fretted) : 0;
+  const fingering = assignFingers(frets, minF);
+  return {
+    frets: [...frets],
+    fingers: fingering?.fingers ?? frets.map(() => 0),
+    barre: fingering?.barre,
+    baseFret: maxF <= 4 ? 1 : minF,
+    score: scoreOf(frets, minF, maxF, fingering),
+    standard: false,
+  };
+}
+
+/** The same shape moved along the neck, or null when it can't be played there. */
+export function moveShape(frets: number[], by: number): number[] | null {
+  const moved = frets.map((f) => (f < 0 ? f : f + by));
+  if (moved.some((f, i) => frets[i] >= 0 && f < 0)) return null;
+  const span = (list: number[]) => {
+    const fretted = list.filter((f) => f > 0);
+    return fretted.length ? Math.max(...fretted) - Math.min(...fretted) : 0;
+  };
+  if (Math.max(...moved) > Math.max(MAX_FRET, ...frets)) return null;
+  if (span(moved) > Math.max(MAX_SPAN, span(frets))) return null;
+  const fingers = (list: number[]) => assignFingers(list, Math.min(...list.filter((f) => f > 0), NECK_FRETS));
+  // Too many fingers, unless the owner's own shape is already like that.
+  if (!fingers(moved) && fingers(frets)) return null;
+  return moved;
+}
+
 function standardRank(v: Voicing, standard: string[]): number {
   const i = standard.indexOf(v.frets.join(''));
   return i < 0 ? 99 : i;
@@ -145,22 +199,27 @@ function evaluate(frets: number[], open: number[], required: number[], standard:
   if (!fingering) return null;
 
   const baseFret = maxF <= 4 ? 1 : minF;
-  const span = maxF - minF;
-  const score =
-    fingering.used * 1.0 +
-    span * 0.8 +
-    (baseFret > 1 ? (minF - 1) * 0.35 : 0) +
-    (fingering.barre ? 1.2 : 0) +
-    muted * 10; // shapes with a muted string go to the end
+  const score = scoreOf(frets, minF, maxF, fingering);
 
   return {
     frets: [...frets],
     fingers: fingering.fingers,
     barre: fingering.barre,
     baseFret,
-    score: Math.round(score * 100) / 100,
+    score,
     standard: standard.includes(frets.join('')),
   };
+}
+
+/** How hard a shape is (lower is easier). */
+function scoreOf(frets: number[], minF: number, maxF: number, fingering: ReturnType<typeof assignFingers>): number {
+  const score =
+    (fingering?.used ?? 4) * 1.0 +
+    (maxF - minF) * 0.8 +
+    (maxF > 4 ? (minF - 1) * 0.35 : 0) +
+    (fingering?.barre ? 1.2 : 0) +
+    frets.filter((f) => f < 0).length * 10; // shapes with a muted string go to the end
+  return Math.round(score * 100) / 100;
 }
 
 /** Which finger goes where. Returns null if it needs more than 4 fingers. */

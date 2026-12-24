@@ -9,7 +9,7 @@ const empty = (): DeviceData => ({
   userSongs: {},
   setlists: {},
   log: {},
-  trainer: {},
+  trainer: {}, ownChords: {},
 });
 
 const device = (): DeviceData => ({
@@ -19,7 +19,7 @@ const device = (): DeviceData => ({
   userSongs: { mine: '{title: Mine}\n' },
   setlists: {},
   log: {},
-  trainer: {},
+  trainer: {}, ownChords: {},
 });
 
 /** One device making a change: stamp what changed. */

@@ -3,6 +3,7 @@ import type { Song } from './song';
 import { statusOf, type DeviceData, type Status } from './store';
 import { allPlayable } from './chordPrefs';
 import { transposer } from './chords';
+import { ownNames } from './ownChords';
 
 /** Lower-case and without accents, so "cancion" finds "Canción" and "ё" matches "е". */
 export function normalize(text: string): string {
@@ -59,7 +60,7 @@ function haystack(song: Song): string {
 
 /** True when every chord of the song, in its current key, is one of "My chords". */
 export function isPlayable(song: Song, data: DeviceData): boolean {
-  const t = transposer(song.meta.key, song.chords, data.songs[song.id]?.transpose ?? 0);
+  const t = transposer(song.meta.key, song.chords, data.songs[song.id]?.transpose ?? 0, ownNames(data));
   return allPlayable(song.chords.map(t.chord), data);
 }
 

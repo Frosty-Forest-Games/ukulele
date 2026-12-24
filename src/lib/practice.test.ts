@@ -12,7 +12,7 @@ const data = (states: Record<string, SongState>): DeviceData => ({
   userSongs: {},
   setlists: {},
   log: {},
-  trainer: {},
+  trainer: {}, ownChords: {},
 });
 const NOW = 1_800_000_000_000;
 

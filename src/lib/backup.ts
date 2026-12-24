@@ -20,6 +20,7 @@ export interface BackupCounts {
   notes: number;
   myChords: number;
   setlists: number;
+  ownChords: number;
 }
 
 export function makeBackup(data: DeviceData, now = new Date()): Backup {
@@ -42,6 +43,7 @@ export function countBackup(data: DeviceData): BackupCounts {
     notes: states.filter((s) => s.notes).length,
     myChords: data.settings.myChords.length,
     setlists: Object.keys(data.setlists).length,
+    ownChords: Object.keys(data.ownChords).length,
   };
 }
 
@@ -66,6 +68,7 @@ export function readBackup(text: string): { ok: true; backup: Backup; counts: Ba
     (raw.songs !== undefined && !isObject(raw.songs)) ||
     (raw.userSongs !== undefined && !isObject(raw.userSongs)) ||
     (raw.settings !== undefined && !isObject(raw.settings)) ||
+    (raw.ownChords !== undefined && !isObject(raw.ownChords)) ||
     Object.values((raw.userSongs as Record<string, unknown>) ?? {}).some((t) => typeof t !== 'string')
   ) {
     return { ok: false, error: 'This backup file is damaged.' };
@@ -89,6 +92,7 @@ export function describeCounts(c: BackupCounts): string {
     part(c.notes, 'song with notes', 'songs with notes'),
     part(c.myChords, 'chord in My chords', 'chords in My chords'),
     part(c.setlists, 'setlist', 'setlists'),
+    part(c.ownChords, 'chord of your own', 'chords of your own'),
   ].filter(Boolean);
   return parts.length ? parts.join(', ') : 'settings only';
 }

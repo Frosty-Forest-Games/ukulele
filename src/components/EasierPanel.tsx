@@ -12,7 +12,7 @@ export default function EasierPanel({ song, onClose }: { song: Song; onClose: ()
   const capo = state?.capo ?? 0;
   const easy = !!state?.easy;
   const original = transposer(song.meta.key, song.chords, 0).originalKey;
-  const { now, keys, capos } = easierOptions(song.chords, original, steps, data.settings.tuning, easy);
+  const { now, keys, capos } = easierOptions(song.chords, original, steps, data.settings.tuning, easy, data);
   const sounding = transposer(song.meta.key, song.chords, steps + capo).key;
 
   const use = (o: KeyOption) => {

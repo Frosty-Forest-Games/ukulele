@@ -28,6 +28,11 @@ export interface PasteResult {
 /** Song-file (ChordPro) text: has {title: …} lines or chords in [brackets] inside the words. */
 export function looksLikeChordPro(text: string): boolean {
   if (/^\s*\{\s*(title|t|start_of_\w+|soc|sov)\s*[:}]/im.test(text)) return true;
+  // Chords above the words, [Verse] labels or a title and artist on top: a chord sheet,
+  // even if some lines have chords in brackets (those are read there too).
+  const lines = text.replace(/\r\n?/g, '\n').replace(/^\n+/, '').split('\n');
+  const heading = lines.length > 2 && lines.slice(0, 2).every((l) => l.trim() && !/[[{]/.test(l)) && !lines[2].trim();
+  if (heading || lines.some((l) => isChordLine(l) || sectionLabel(l) !== null)) return false;
   const inline = [...text.matchAll(/\[([^\]\n]{1,12})\]/g)].filter((m) => isChordToken(m[1]));
   // Inline chords sit inside lyric lines, not on a line of their own.
   const withWords = inline.filter((m) => {
@@ -126,7 +131,7 @@ function wordsOf(song: Song): string {
   return song.plainText;
 }
 
-export function convertPaste(paste: string, fields: PasteFields): PasteResult {
+export function convertPaste(paste: string, fields: PasteFields, ownChords: readonly string[] = []): PasteResult {
   const warnings: string[] = [];
   let lines = paste.replace(/^﻿/, '').replace(/\r\n?/g, '\n').split('\n');
   let guessedTitle = '';
@@ -164,14 +169,14 @@ export function convertPaste(paste: string, fields: PasteFields): PasteResult {
     if (
       !guessedTitle &&
       lines.length > 2 &&
-      lines.slice(0, 2).every((l) => l.trim() && !isChordLine(l) && !sectionLabel(l)) &&
-      (!third.trim() || isChordLine(third) || sectionLabel(third) !== null)
+      lines.slice(0, 2).every((l) => l.trim() && !isChordLine(l, ownChords) && !sectionLabel(l)) &&
+      (!third.trim() || isChordLine(third, ownChords) || sectionLabel(third) !== null)
     ) {
       guessedTitle = lines[0].trim();
       guessedArtist = lines[1].trim().replace(/^by\s+/i, '');
       lines = lines.slice(2);
     }
-    const r = convertChordSheet(lines.join('\n'), { header: false });
+    const r = convertChordSheet(lines.join('\n'), { header: false, ownChords });
     warnings.push(...r.warnings);
     text = r.text;
   }

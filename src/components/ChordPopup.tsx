@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Play, Star, X } from 'lucide-react';
-import { chordView, isMyChord, setPreferred, setSongVersion, toggleMyChord } from '../lib/chordPrefs';
-import { spellChord } from '../lib/chordTheory';
-import { useDeviceData } from '../lib/store';
+import { chordView, type ChordView, isMyChord, setPreferred, setSongVersion, toggleMyChord } from '../lib/chordPrefs';
+import { spellChord, usualChordName, type ChordInfo } from '../lib/chordTheory';
+import { ownNote, shapeNotes, type OwnView } from '../lib/ownChords';
+import { useDeviceData, type DeviceData } from '../lib/store';
 import { strum } from '../lib/sound';
 import { getTuning, voicingPitches } from '../lib/voicings';
 import ChordDiagram from './ChordDiagram';
@@ -58,7 +59,9 @@ export default function ChordPopup({
           </button>
         </div>
 
-        {!view || !count ? (
+        {view?.own ? (
+          <OwnChordBody own={view.own} name={name} data={data} />
+        ) : !view?.info || !count ? (
           <p className="muted">
             {view ? 'No ukulele shape found for this chord.' : `"${name}" isn't a chord the app can read.`}
           </p>
@@ -67,6 +70,7 @@ export default function ChordPopup({
             name={name}
             songId={songId}
             view={view}
+            info={view.info}
             index={Math.min(index, count - 1)}
             setIndex={setIndex}
             strings={tuning.strings}
@@ -80,10 +84,48 @@ export default function ChordPopup({
   );
 }
 
+/** One of the owner's own chords: one shape, moved along with the song's key. */
+function OwnChordBody({ own, name, data }: { own: OwnView; name: string; data: DeviceData }) {
+  const { settings } = data;
+  const { voicing } = own;
+  const note = ownNote(own);
+  return (
+    <>
+      <p className="chord-notes muted">
+        Your own chord.{voicing && <> Notes: {shapeNotes(voicing.frets, settings.tuning).map((n) => usualChordName(n, '')).join(' ')}</>}
+      </p>
+      {note && <p className={own.fit === 'moved' ? 'small muted' : 'own-warning small'}>{note}</p>}
+      {voicing && (
+        <>
+          <div className="chord-popup-diagram">
+            <div className="chord-popup-chart">
+              <ChordDiagram
+                voicing={voicing}
+                strings={getTuning(settings.tuning).strings}
+                leftHanded={settings.leftHanded}
+                name={name}
+              />
+            </div>
+          </div>
+          <div className="chord-popup-actions">
+            <button className="chip-button" onClick={() => strum(voicingPitches(voicing, settings.tuning))}>
+              <Play size={16} aria-hidden /> Play
+            </button>
+          </div>
+        </>
+      )}
+      <p className="small">
+        <Link to="/chords?tab=mine">Open in My chords</Link>
+      </p>
+    </>
+  );
+}
+
 function ChordPopupBody({
   name,
   songId,
   view,
+  info,
   index,
   setIndex,
   strings,
@@ -93,7 +135,8 @@ function ChordPopupBody({
 }: {
   name: string;
   songId?: string;
-  view: NonNullable<ReturnType<typeof chordView>>;
+  view: ChordView;
+  info: ChordInfo;
   index: number;
   setIndex: (i: number) => void;
   strings: string[];
@@ -102,16 +145,16 @@ function ChordPopupBody({
   onPlay: () => void;
 }) {
   const v = view.list[index];
-  const notes = spellChord(view.info);
+  const notes = spellChord(info);
   const isPreferred = view.preferredIndex === index;
   const isSongVersion = view.source === 'song' && view.index === index;
 
   return (
     <>
       <p className="chord-notes muted">
-        {view.info.approximate && (
+        {info.approximate && (
           <>
-            Shown as <strong>{view.info.rootName + view.info.type.id}</strong> (close to {name}).{' '}
+            Shown as <strong>{info.rootName + info.type.id}</strong> (close to {name}).{' '}
           </>
         )}
         Notes: {notes.join(' ')}
@@ -153,7 +196,7 @@ function ChordPopupBody({
         <button
           className={isPreferred ? 'chip-button active' : 'chip-button'}
           aria-pressed={isPreferred}
-          onClick={() => setPreferred(view.info, isPreferred ? null : v)}
+          onClick={() => setPreferred(info, isPreferred ? null : v)}
         >
           <Star size={16} aria-hidden fill={isPreferred ? 'currentColor' : 'none'} />
           {isPreferred ? 'Preferred' : 'Make preferred'}
@@ -162,7 +205,7 @@ function ChordPopupBody({
           <button
             className={isSongVersion ? 'chip-button active' : 'chip-button'}
             aria-pressed={isSongVersion}
-            onClick={() => setSongVersion(songId, view.info, isSongVersion ? null : v)}
+            onClick={() => setSongVersion(songId, info, isSongVersion ? null : v)}
           >
             {isSongVersion ? 'Used in this song' : 'Use in this song only'}
           </button>
@@ -170,12 +213,12 @@ function ChordPopupBody({
       </div>
 
       <label className="my-chord-check">
-        <input type="checkbox" checked={isMine} onChange={() => toggleMyChord(view.info)} />
+        <input type="checkbox" checked={isMine} onChange={() => toggleMyChord(info)} />
         <span>I can play this chord</span>
       </label>
 
       <p className="small">
-        <Link to={`/chords?c=${encodeURIComponent(view.info.rootName + view.info.type.id)}`}>
+        <Link to={`/chords?c=${encodeURIComponent(info.rootName + info.type.id)}`}>
           Open in the chord library
         </Link>
       </p>

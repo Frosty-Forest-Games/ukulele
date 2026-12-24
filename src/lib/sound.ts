@@ -54,6 +54,22 @@ function pluck(a: AudioContext, out: AudioNode, hz: number, t: number) {
   }
 }
 
+let playing: GainNode | null = null;
+
+/** Plays one step after another (each a note or a chord), e.g. a chord progression or a picking pattern. */
+export function playSteps(steps: number[][], stepSeconds: number, gapSeconds = 0.035) {
+  const a = audio();
+  if (!a) return;
+  // Starting another example stops the one still playing.
+  playing?.disconnect();
+  const master = a.createGain();
+  master.gain.value = 0.5;
+  master.connect(a.destination);
+  playing = master;
+  const start = a.currentTime + 0.05;
+  steps.forEach((midis, s) => midis.forEach((m, i) => pluck(a, master, freq(m), start + s * stepSeconds + i * gapSeconds)));
+}
+
 /** A short, soft two-note chime (a string is in tune). */
 export function chime() {
   const a = audio();

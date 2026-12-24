@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AlertTriangle, ArrowLeft, Check, FileUp, ListMusic, X } from 'lucide-react';
 import { convertPaste, songIdFor } from '../lib/importPaste';
+import { ownNames } from '../lib/ownChords';
 import { splitSongs, titleFromFileName } from '../lib/importMany';
 import { allSongIds, useLibrary } from '../lib/library';
 import { languageName } from '../lib/language';
@@ -29,7 +30,7 @@ let nextKey = 1;
 
 function makeItems(texts: string[], from: string, fileTitle?: string): Item[] {
   return texts.map((source) => {
-    const first = convertPaste(source, { title: '', artist: '', language: '', spotify: '', added: today() });
+    const first = convertPaste(source, { title: '', artist: '', language: '', spotify: '', added: today() }, [...ownNames(getDeviceData()).keys()]);
     return {
       key: nextKey++,
       source,
@@ -51,7 +52,7 @@ export default function ImportManyPage() {
 
   const results = useMemo(
     () =>
-      items.map((it) => convertPaste(it.source, { title: it.title, artist: it.artist, language: '', spotify: '', added: today() })),
+      items.map((it) => convertPaste(it.source, { title: it.title, artist: it.artist, language: '', spotify: '', added: today() }, [...ownNames(getDeviceData()).keys()])),
     [items],
   );
   const duplicateOf = (i: number) => {

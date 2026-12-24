@@ -65,6 +65,7 @@ export function flatten(data: DeviceData): Record<string, unknown> {
   for (const [id, list] of Object.entries(data.setlists)) out[`setlist/${id}`] = list;
   for (const [key, seconds] of Object.entries(data.log)) out[`log/${key}`] = seconds;
   for (const [key, count] of Object.entries(data.trainer)) out[`trainer/${key}`] = count;
+  for (const [id, chord] of Object.entries(data.ownChords)) out[`own/${id}`] = chord;
   return out;
 }
 
@@ -132,6 +133,7 @@ export function applyEntries(data: DeviceData, entries: Entries): DeviceData {
   const setlists: DeviceData['setlists'] = {};
   const log: DeviceData['log'] = {};
   const trainer: DeviceData['trainer'] = {};
+  const ownChords: DeviceData['ownChords'] = {};
 
   for (const key of Object.keys(entries).sort()) {
     const { v } = entries[key];
@@ -158,7 +160,9 @@ export function applyEntries(data: DeviceData, entries: Entries): DeviceData {
       log[rest.join('/')] = v;
     } else if (kind === 'trainer' && typeof v === 'number') {
       trainer[rest.join('/')] = v;
+    } else if (kind === 'own' && typeof v === 'object') {
+      ownChords[rest.join('/')] = v as DeviceData['ownChords'][string];
     }
   }
-  return { ...data, songs, userSongs, settings: { ...settings, preferred, myChords }, setlists, log, trainer };
+  return { ...data, songs, userSongs, settings: { ...settings, preferred, myChords }, setlists, log, trainer, ownChords };
 }

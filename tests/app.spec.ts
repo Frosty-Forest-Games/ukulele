@@ -352,11 +352,12 @@ test('tuning and left-handed redraw the diagrams', async ({ page }) => {
   await expect(page.getByLabel('Left-handed')).toBeChecked();
 });
 
-test('strumming patterns and tab guide', async ({ page }) => {
-  await page.goto('./#/chords?tab=strum');
-  await expect(page.getByRole('heading', { name: /Island strum/ })).toBeVisible();
-  await page.getByRole('tab', { name: 'Reading tabs' }).click();
-  await expect(page.getByText('A tab shows exactly which string and fret to play', { exact: false })).toBeVisible();
+test('old links to Strumming and Reading tabs open their part of Basics', async ({ page }) => {
+  for (const [tab, title] of [['strum', 'Strumming'], ['tabs', 'Reading tabs']]) {
+    await page.goto(`./#/chords?tab=${tab}`);
+    await expect(page.getByRole('tab', { name: 'Basics' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('heading', { level: 2, name: title })).toBeInViewport();
+  }
 });
 
 test('works offline after the first visit', async ({ page, context }) => {

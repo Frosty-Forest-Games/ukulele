@@ -1,13 +1,17 @@
 // Which version of a chord to show: chosen for this song, the owner's
 // preferred version, or the easiest one.
 import { chordKey, parseChordName, type ChordInfo } from './chordTheory';
+import { ownView, type OwnView } from './ownChords';
 import { getDeviceData, updateSettings, updateSong, type DeviceData } from './store';
-import { voicingId, voicingsFor, type TuningId, type Voicing } from './voicings';
+import { voicingFromFrets, voicingId, voicingsFor, type TuningId, type Voicing } from './voicings';
 
 export type VersionSource = 'song' | 'preferred' | 'easiest';
 
 export interface ChordView {
-  info: ChordInfo;
+  /** Null for the owner's own chords. */
+  info: ChordInfo | null;
+  /** Set when this is one of the owner's own chords. */
+  own?: OwnView;
   list: Voicing[];
   /** Position in `list` of the version to show. */
   index: number;
@@ -18,16 +22,30 @@ export interface ChordView {
 const songKeyFor = (tuning: TuningId, info: ChordInfo) => `${tuning}|${chordKey(info)}`;
 
 export function chordView(name: string, data: DeviceData, songId?: string): ChordView | null {
+  const own = ownView(name, data);
+  if (own) return { info: null, own, list: own.voicing ? [own.voicing] : [], index: 0, source: 'easiest', preferredIndex: -1 };
   const info = parseChordName(name);
   if (!info) return null;
   const tuning = data.settings.tuning;
-  const list = voicingsFor(info, tuning);
+  let list = voicingsFor(info, tuning);
+  // A version the owner chose from Identify may be one the app wouldn't suggest itself.
+  for (const id of [
+    data.settings.preferred[tuning]?.[chordKey(info)],
+    songId && data.songs[songId]?.chordVersions?.[songKeyFor(tuning, info)],
+  ]) {
+    if (id) list = withShape(list, id.split(',').map(Number));
+  }
   const find = (id?: string) => (id ? list.findIndex((v) => voicingId(v.frets) === id) : -1);
   const preferredIndex = find(data.settings.preferred[tuning]?.[chordKey(info)]);
   const songIndex = songId ? find(data.songs[songId]?.chordVersions?.[songKeyFor(tuning, info)]) : -1;
   if (songIndex >= 0) return { info, list, index: songIndex, source: 'song', preferredIndex };
   if (preferredIndex >= 0) return { info, list, index: preferredIndex, source: 'preferred', preferredIndex };
   return { info, list, index: 0, source: 'easiest', preferredIndex };
+}
+
+/** The list with this shape in it (added at the end if the app didn't have it). */
+export function withShape(list: Voicing[], frets: number[]): Voicing[] {
+  return list.some((v) => voicingId(v.frets) === voicingId(frets)) ? list : [...list, voicingFromFrets(frets)];
 }
 
 /** Makes a version the default everywhere (or clears it with null). */
@@ -66,9 +84,15 @@ export function toggleMyChord(info: ChordInfo) {
   updateSettings({ myChords: has ? settings.myChords.filter((k) => k !== key) : [...settings.myChords, key] });
 }
 
-/** True when every chord in the list is one of "My chords" (and there are some). */
+/** True when every chord in the list is one of "My chords" or the owner's own (and there are some). */
 export function allPlayable(chordNames: string[], data: DeviceData): boolean {
-  if (!data.settings.myChords.length) return false;
-  const infos = chordNames.map(parseChordName).filter((c): c is ChordInfo => !!c);
-  return infos.length > 0 && infos.every((c) => isMyChord(c, data));
+  let some = false;
+  for (const name of chordNames) {
+    const own = ownView(name, data);
+    const info = own ? null : parseChordName(name);
+    if (!own && !info) continue; // N.C. and the like
+    if (own ? !own.voicing : !isMyChord(info!, data)) return false;
+    some = true;
+  }
+  return some;
 }

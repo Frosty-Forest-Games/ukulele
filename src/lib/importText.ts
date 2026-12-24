@@ -31,16 +31,38 @@ export interface ImportOptions {
   added?: string;
   /** Look for title and artist on the first two lines (default: yes). */
   header?: boolean;
+  /** Names of the owner's own chords ("Spooky C"): read as chords too. */
+  ownChords?: readonly string[];
 }
 
 export function isChordToken(token: string): boolean {
   return CHORD_RE.test(token);
 }
 
+/** Splits a line at its spaces, but keeps the owner's own chord names in one piece, even with spaces in them. */
+function tokensOf(line: string, own: readonly string[]): { col: number; name: string; own: boolean }[] {
+  const names = [...own].sort((a, b) => b.length - a.length);
+  const out: { col: number; name: string; own: boolean }[] = [];
+  for (let i = 0; i < line.length; ) {
+    if (/\s/.test(line[i])) {
+      i++;
+      continue;
+    }
+    const mine = names.find((n) => line.startsWith(n, i) && /^(\s|$)/.test(line.slice(i + n.length)));
+    const name = mine ?? line.slice(i).match(/^\S+/)![0];
+    out.push({ col: i, name, own: mine !== undefined });
+    i += name.length;
+  }
+  return out;
+}
+
 /** A line made only of chord names (and things like N.C. or x2). */
-export function isChordLine(line: string): boolean {
-  const tokens = line.trim().split(/\s+/).filter(Boolean);
-  return tokens.length > 0 && tokens.some(isChordToken) && tokens.every((t) => isChordToken(t) || NO_CHORD_RE.test(t));
+export function isChordLine(line: string, own: readonly string[] = []): boolean {
+  const tokens = tokensOf(line, own);
+  return (
+    tokens.some((t) => t.own || isChordToken(t.name)) &&
+    tokens.every((t) => t.own || isChordToken(t.name) || NO_CHORD_RE.test(t.name))
+  );
 }
 
 /** Returns the label for lines like "[Verse 1]" or "Chorus:", or null. */
@@ -63,20 +85,18 @@ function sectionKind(label: string): string {
 }
 
 /** Chord names and their column, e.g. "  Am   G" → [{col:2,name:'Am'}, {col:7,name:'G'}]. */
-function chordsWithColumns(line: string): { col: number; name: string }[] {
+function chordsWithColumns(line: string, own: readonly string[]): { col: number; name: string }[] {
   const out: { col: number; name: string }[] = [];
-  const re = /\S+/g;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(line))) {
-    const name = m[0] === 'NC' || /^N\.C\.?$/i.test(m[0]) ? 'N.C.' : m[0];
-    if (isChordToken(name) || name === 'N.C.') out.push({ col: m.index, name });
+  for (const t of tokensOf(line, own)) {
+    const name = t.name === 'NC' || /^N\.C\.?$/i.test(t.name) ? 'N.C.' : t.name;
+    if (t.own || isChordToken(name) || name === 'N.C.') out.push({ col: t.col, name });
   }
   return out;
 }
 
 /** Puts each chord into the lyric line at the column it sat over. */
-export function mergeChords(chordLine: string, lyric: string): string {
-  const chords = chordsWithColumns(chordLine);
+export function mergeChords(chordLine: string, lyric: string, own: readonly string[] = []): string {
+  const chords = chordsWithColumns(chordLine, own);
   let text = lyric;
   const last = chords[chords.length - 1];
   // A chord sitting past the end of the words: pad with spaces so it keeps its place.
@@ -117,6 +137,7 @@ export function fixLookalikes(line: string): { line: string; fixed: number } {
 
 export function convertChordSheet(source: string, options: ImportOptions = {}): ImportResult {
   const warnings: string[] = [];
+  const own = options.ownChords ?? [];
   const lines = source
     .replace(/^﻿/, '')
     .replace(/\r\n?/g, '\n')
@@ -129,7 +150,7 @@ export function convertChordSheet(source: string, options: ImportOptions = {}): 
   let start = 0;
   const firstTwo = lines.slice(0, 2);
   const looksLikeHeader =
-    firstTwo.length === 2 && firstTwo.every((l) => l.trim() && !isChordLine(l) && !sectionLabel(l));
+    firstTwo.length === 2 && firstTwo.every((l) => l.trim() && !isChordLine(l, own) && !sectionLabel(l));
   if (options.header === false) {
     // The caller already took care of title and artist.
   } else if (looksLikeHeader) {
@@ -179,19 +200,19 @@ export function convertChordSheet(source: string, options: ImportOptions = {}): 
       continue;
     }
 
-    if (isChordLine(line)) {
+    if (isChordLine(line, own)) {
       const next = lines[i + 1];
-      const nextIsLyric = next !== undefined && next.trim() !== '' && !isChordLine(next) && !sectionLabel(next);
+      const nextIsLyric = next !== undefined && next.trim() !== '' && !isChordLine(next, own) && !sectionLabel(next);
       if (nextIsLyric) {
         const fixed = fixLookalikes(next);
         if (fixed.fixed) {
           lookalikes += fixed.fixed;
           lookalikeLines.push(i + 2);
         }
-        body.push(mergeChords(line, fixed.line));
+        body.push(mergeChords(line, fixed.line, own));
         i++;
       } else {
-        body.push(chordsWithColumns(line).map((c) => `[${c.name}]`).join(' '));
+        body.push(chordsWithColumns(line, own).map((c) => `[${c.name}]`).join(' '));
       }
       continue;
     }
@@ -278,15 +299,26 @@ export function songToChordSheet(song: Song): string {
       if (line.kind === 'lyric') {
         let words = '';
         let chordLine = '';
+        // A long chord name can leave no room for the next chord above its letter:
+        // such a line is written with the chords in [brackets] inside the words.
+        let inline = '';
+        let crowded = false;
         for (const chunk of line.chunks) {
           if (chunk.chord) {
             const at = Math.max(words.length, chordLine.length ? chordLine.length + 1 : 0);
+            if (at > words.length) crowded = true;
+            inline += `[${chunk.chord}]`;
             chordLine = chordLine.padEnd(at, ' ') + chunk.chord;
           }
           words += chunk.text;
+          inline += chunk.text;
         }
-        if (chordLine) out.push(chordLine);
-        out.push(words.trim() ? words : ' ');
+        if (crowded) {
+          out.push(inline);
+        } else {
+          if (chordLine) out.push(chordLine);
+          out.push(words.trim() ? words : ' ');
+        }
         const x = line.extras;
         if (x.en) out.push(`@en: ${x.en}`);
         if (x.ru) out.push(`@ru: ${x.ru}`);

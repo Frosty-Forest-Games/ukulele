@@ -1,5 +1,5 @@
 // What notes make up a chord, and how to read any chord name.
-import { noteIndex } from './chords';
+import { isMadeUpName, noteIndex } from './chords';
 
 export interface ChordType {
   id: string; // also the suffix shown after the root, e.g. "m7"
@@ -100,10 +100,10 @@ export interface ChordInfo {
 
 const NAME_RE = /^([A-G])([#b]?)(.*?)(?:\/([A-G])([#b]?))?$/;
 
-/** Reads a chord name like "F#m7", "Bbmaj7", "Am/C#" or "C(add9)". Returns null for things like "N.C.". */
+/** Reads a chord name like "F#m7", "Bbmaj7", "Am/C#" or "C(add9)". Returns null for things like "N.C." or "Dreamy". */
 export function parseChordName(name: string): ChordInfo | null {
   const m = name.trim().match(NAME_RE);
-  if (!m) return null;
+  if (!m || isMadeUpName(name.trim())) return null;
   const suffix = m[3];
   let type = lookupType(suffix);
   let approximate = false;

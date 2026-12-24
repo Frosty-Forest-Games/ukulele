@@ -26,7 +26,7 @@ export default function ChordPicker({ title, initial, songChords, onPick, onDele
   );
   const inputRef = useRef<HTMLInputElement>(null);
   const tuning = getTuning(data.settings.tuning);
-  const view = info ? chordView(name.trim(), data) : null;
+  const view = chordView(name.trim(), data);
   const voicing = view?.list[view.index];
   const trimmed = name.trim();
 
@@ -51,6 +51,9 @@ export default function ChordPicker({ title, initial, songChords, onPick, onDele
   const root = info?.root ?? -1;
   const typeId = info?.type.id ?? '';
   const quick = [...new Set(songChords)].filter((c) => c !== trimmed).slice(0, 16);
+  const own = Object.values(data.ownChords)
+    .map((c) => c.name)
+    .sort((a, b) => a.localeCompare(b));
 
   return (
     <div className="popup-backdrop" onClick={onClose}>
@@ -98,6 +101,18 @@ export default function ChordPicker({ title, initial, songChords, onPick, onDele
             ))}
           </div>
         )}
+        {own.length > 0 && (
+          <>
+            <p className="picker-label">My own chords</p>
+            <div className="picker chord-picker" role="group" aria-label="My own chords">
+              {own.map((c) => (
+                <button key={c} className="pick song-pick" aria-pressed={view?.own?.chord.name === c} onClick={() => setName(c)}>
+                  {c}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
         <div className="picker chord-picker" role="group" aria-label="Root note">
           {ROOT_LABELS.map((label, r) => (
             <button
@@ -133,7 +148,7 @@ export default function ChordPicker({ title, initial, songChords, onPick, onDele
             <p className="muted small">
               {!trimmed
                 ? 'Pick a chord above or type its name.'
-                : info
+                : view
                   ? 'No ukulele shape found for this chord.'
                   : `The app can't read "${trimmed}" as a chord. You can still use it (for example N.C.).`}
             </p>

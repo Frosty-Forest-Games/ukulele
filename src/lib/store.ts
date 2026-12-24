@@ -75,6 +75,17 @@ export interface Setlist {
   created: number;
 }
 
+/** A chord shape the owner saved, with their own name for it. */
+export interface OwnChord {
+  name: string;
+  /** Earlier names: songs written with one of them still find the chord. */
+  aka?: string[];
+  tuning: TuningId;
+  /** Fret per string, left to right; 0 = open, -1 = muted. */
+  frets: number[];
+  created: number;
+}
+
 export interface DeviceData {
   version: 1;
   songs: Record<string, SongState>;
@@ -86,6 +97,8 @@ export interface DeviceData {
   log: Record<string, number>;
   /** Chord change trainer results: "C+G7|timestamp" → clean changes in a minute. */
   trainer: Record<string, number>;
+  /** The owner's own chords, by id. */
+  ownChords: Record<string, OwnChord>;
 }
 
 const KEY = 'ukulele-data';
@@ -127,6 +140,7 @@ export function normalize(data: Partial<DeviceData>): DeviceData {
     setlists: data.setlists ?? {},
     log: data.log ?? {},
     trainer: data.trainer ?? {},
+    ownChords: data.ownChords ?? {},
   };
 }
 
@@ -217,8 +231,8 @@ export function deviceId(): string {
   }
 }
 
-/** Changes setlists, practice log or trainer results. */
-export function updateData(change: Partial<Pick<DeviceData, 'setlists' | 'log' | 'trainer'>>) {
+/** Changes setlists, practice log, trainer results or own chords. */
+export function updateData(change: Partial<Pick<DeviceData, 'setlists' | 'log' | 'trainer' | 'ownChords'>>) {
   save({ ...data, ...change });
 }
 

@@ -22,7 +22,9 @@ export default function ChordDiagram({ voicing, strings, leftHanded, name, class
   // Left-handed players see the chart mirrored.
   const x = (i: number) => LEFT + (leftHanded ? n - 1 - i : i) * STRING_GAP;
   const width = LEFT + (n - 1) * STRING_GAP + 16;
-  const bottom = TOP + ROWS * FRET_GAP;
+  // Four frets, or more for a wide shape the owner made.
+  const rows = Math.max(ROWS, Math.max(...voicing.frets) - voicing.baseFret + 1);
+  const bottom = TOP + rows * FRET_GAP;
   const height = bottom + 18;
   const rowY = (fret: number) => TOP + (fret - voicing.baseFret + 0.5) * FRET_GAP;
   const { frets, fingers, barre, baseFret } = voicing;
@@ -35,7 +37,7 @@ export default function ChordDiagram({ voicing, strings, leftHanded, name, class
       aria-label={describe(name, voicing, strings)}
     >
       {/* Frets */}
-      {Array.from({ length: ROWS + 1 }, (_, r) => (
+      {Array.from({ length: rows + 1 }, (_, r) => (
         <line
           key={`f${r}`}
           x1={x(0)}

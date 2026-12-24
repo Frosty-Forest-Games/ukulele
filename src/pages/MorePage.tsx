@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useOfflineReady } from '../lib/offline';
-import { InstrumentSettings } from './ChordsPage';
+import InstrumentSettings from '../components/InstrumentSettings';
 import BackupCard from '../components/BackupCard';
 import SyncCard from '../components/SyncCard';
 import LanguageDefaults from '../components/LanguageDefaults';

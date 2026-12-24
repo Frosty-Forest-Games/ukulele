@@ -1,8 +1,12 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Check, Play, Star, X } from 'lucide-react';
+import ChordBasics from '../components/ChordBasics';
 import ChordDiagram from '../components/ChordDiagram';
-import { chordView, isMyChord, setPreferred, toggleMyChord } from '../lib/chordPrefs';
+import IdentifyChord from '../components/IdentifyChord';
+import InstrumentSettings from '../components/InstrumentSettings';
+import { OwnChordGroup } from '../components/OwnChords';
+import { chordView, isMyChord, setPreferred, toggleMyChord, withShape } from '../lib/chordPrefs';
 import {
   CHORD_TYPES,
   MAIN_TYPE_COUNT,
@@ -14,76 +18,49 @@ import {
 import { useLibrary } from '../lib/library';
 import { filterSongs } from '../lib/search';
 import { strum } from '../lib/sound';
-import { updateSettings, useDeviceData } from '../lib/store';
-import { TUNINGS, getTuning, voicingPitches, type TuningId } from '../lib/voicings';
+import { useDeviceData } from '../lib/store';
+import { getTuning, readShape, voicingId, voicingPitches } from '../lib/voicings';
 
 const nameFor = usualChordName;
 
 const TABS = [
-  { id: 'find', label: 'Find a chord' },
+  { id: 'find', label: 'Find' },
+  { id: 'identify', label: 'Identify' },
   { id: 'mine', label: 'My chords' },
-  { id: 'strum', label: 'Strumming' },
-  { id: 'tabs', label: 'Reading tabs' },
+  { id: 'basics', label: 'Basics' },
 ] as const;
 
 type TabId = (typeof TABS)[number]['id'];
 
 export default function ChordsPage() {
   const [params, setParams] = useSearchParams();
-  const tab = (TABS.find((t) => t.id === params.get('tab'))?.id ?? 'find') as TabId;
+  const asked = params.get('tab');
+  // Strumming and Reading tabs were tabs of their own once: old links go to their part of Basics.
+  const oldPart = asked === 'strum' || asked === 'tabs' ? asked : null;
+  const tab: TabId = oldPart ? 'basics' : (TABS.find((t) => t.id === asked)?.id ?? 'find');
   const setTab = (id: TabId) => {
-    const next = new URLSearchParams(params);
-    if (id === 'find') next.delete('tab');
-    else next.set('tab', id);
+    const next = new URLSearchParams();
+    const chord = params.get('c');
+    if (chord) next.set('c', chord);
+    if (id !== 'find') next.set('tab', id);
     setParams(next, { replace: true });
   };
 
   return (
     <div className="page">
       <h1>Chords</h1>
-      <div className="chip-row" role="tablist" aria-label="Chords sections">
+      <div className="chip-row chords-tabs" role="tablist" aria-label="Chords sections">
         {TABS.map((t) => (
           <button key={t.id} role="tab" className="chip" aria-selected={tab === t.id} onClick={() => setTab(t.id)}>
             {t.label}
           </button>
         ))}
       </div>
-      {(tab === 'find' || tab === 'mine') && <InstrumentSettings />}
+      {tab !== 'basics' && <InstrumentSettings />}
       {tab === 'find' && <FindChord />}
       {tab === 'mine' && <MyChords />}
-      {tab === 'strum' && <Strumming />}
-      {tab === 'tabs' && <TabGuide />}
-    </div>
-  );
-}
-
-/** Tuning and left-handed, right where the diagrams are (also in More → Settings). */
-export function InstrumentSettings() {
-  const { settings } = useDeviceData();
-  return (
-    <div className="instrument-settings">
-      <label>
-        <span>Tuning</span>
-        <select
-          aria-label="Tuning"
-          value={settings.tuning}
-          onChange={(e) => updateSettings({ tuning: e.target.value as TuningId })}
-        >
-          {TUNINGS.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="check">
-        <input
-          type="checkbox"
-          checked={settings.leftHanded}
-          onChange={(e) => updateSettings({ leftHanded: e.target.checked })}
-        />
-        <span>Left-handed</span>
-      </label>
+      {tab === 'identify' && <IdentifyChord />}
+      {tab === 'basics' && <ChordBasics part={oldPart ?? params.get('part')} />}
     </div>
   );
 }
@@ -100,10 +77,20 @@ function FindChord() {
   const choose = (name: string) => {
     const next = new URLSearchParams(params);
     next.set('c', name);
+    next.delete('shape'); // the shape from Identify belongs to the chord it came with
     setParams(next, { replace: true });
   };
 
   const view = chordView(current, data)!;
+  // Coming from Identify: that exact shape comes first, with the other versions next to it.
+  const shape = readShape(params.get('shape'));
+  const shapeId = shape && voicingId(shape);
+  const list = shape
+    ? [...withShape(view.list, shape)].sort((a, b) => Number(voicingId(b.frets) === shapeId) - Number(voicingId(a.frets) === shapeId))
+    : view.list;
+  const idOf = (i: number) => (view.list[i] ? voicingId(view.list[i].frets) : null);
+  const preferredId = idOf(view.preferredIndex);
+  const selectedId = shapeId ?? idOf(view.index);
   const tuning = getTuning(data.settings.tuning);
   const types = showAllTypes ? CHORD_TYPES : CHORD_TYPES.slice(0, MAIN_TYPE_COUNT);
   const mine = isMyChord(info, data);
@@ -183,20 +170,24 @@ function FindChord() {
         </div>
 
         <p className="muted small">
-          {view.list.length} {view.list.length === 1 ? 'version' : 'versions'}, easiest first. Tap ☆ to make one your
+          {list.length} {list.length === 1 ? 'version' : 'versions'}, {shape ? 'yours first, then the easiest' : 'easiest first'}. Tap ☆ to make one your
           preferred version: it is then used in every song.
         </p>
         <ul className="versions" aria-label={`Versions of ${current}`}>
-          {view.list.map((v, i) => {
-            const preferred = view.preferredIndex === i;
-            const isDefault = view.index === i;
+          {list.map((v, i) => {
+            const preferred = preferredId === voicingId(v.frets);
+            const isDefault = selectedId === voicingId(v.frets);
             return (
               <li key={v.frets.join(',')} className={isDefault ? 'version current' : 'version'}>
                 <div className="version-top">
                   <span className="version-count">
-                    {i + 1} of {view.list.length}
+                    {i + 1} of {list.length}
                   </span>
-                  {v.standard && <span className="tag">standard</span>}
+                  {shapeId === voicingId(v.frets) ? (
+                    <span className="tag">yours</span>
+                  ) : (
+                    v.standard && <span className="tag">standard</span>
+                  )}
                 </div>
                 <ChordDiagram voicing={v} strings={tuning.strings} leftHanded={data.settings.leftHanded} name={current} />
                 <div className="version-actions">
@@ -269,7 +260,7 @@ function MyChords() {
         })}
       </div>
       <p className="muted small">
-        Any other chord: find it in <Link to="/chords">Find a chord</Link> or tap it in a song, then tick "I can play
+        Any other chord: find it in <Link to="/chords">Find</Link> or tap it in a song, then tick "I can play
         this chord".
       </p>
 
@@ -285,7 +276,7 @@ function MyChords() {
                   <button
                     className="icon-button remove"
                     aria-label={`Remove ${name} from my chords`}
-                    onClick={() => toggleMyChord(view.info)}
+                    onClick={() => toggleMyChord(parseChordName(name)!)}
                   >
                     <X size={14} aria-hidden />
                   </button>
@@ -299,121 +290,7 @@ function MyChords() {
           </ul>
         </>
       )}
+      <OwnChordGroup />
     </>
-  );
-}
-
-// Strumming patterns: each slot is a down strum (D), up strum (U), or a miss (-)
-// where the hand still moves but doesn't touch the strings.
-const PATTERNS: { name: string; time: string; beats: string[]; slots: string; note: string }[] = [
-  {
-    name: 'All downs',
-    time: '4/4',
-    beats: ['1', '2', '3', '4'],
-    slots: 'DDDD',
-    note: 'The first strum to learn. One down strum on each beat.',
-  },
-  {
-    name: 'Down-up',
-    time: '4/4',
-    beats: ['1', '&', '2', '&', '3', '&', '4', '&'],
-    slots: 'DUDUDUDU',
-    note: 'Down on the beat, up in between. Keep the hand moving like a pendulum.',
-  },
-  {
-    name: 'Island strum',
-    time: '4/4',
-    beats: ['1', '&', '2', '&', '3', '&', '4', '&'],
-    slots: 'D-DU-UDU',
-    note: 'The classic ukulele strum (written D-DU-UDU). Fits most pop and folk songs.',
-  },
-  {
-    name: 'Folk',
-    time: '4/4',
-    beats: ['1', '&', '2', '&', '3', '&', '4', '&'],
-    slots: 'D-DUD-DU',
-    note: 'Simple and steady (written D-DU D-DU).',
-  },
-  {
-    name: 'Waltz',
-    time: '3/4',
-    beats: ['1', '&', '2', '&', '3', '&'],
-    slots: 'D-DUDU',
-    note: 'For songs in 3/4 time: a strong first beat, then two lighter ones.',
-  },
-  {
-    name: 'Off-beat (reggae)',
-    time: '4/4',
-    beats: ['1', '&', '2', '&', '3', '&', '4', '&'],
-    slots: '-U-U-U-U',
-    note: 'Only the "&"s: short, choppy up strums between the beats.',
-  },
-];
-
-function Strumming() {
-  return (
-    <>
-      <p>
-        <strong>↓ D</strong> = strum down (towards the floor), <strong>↑ U</strong> = strum up,{' '}
-        <strong>·</strong> = keep the hand moving but miss the strings. Count the numbers out loud while you play.
-      </p>
-      <ul className="patterns">
-        {PATTERNS.map((p) => (
-          <li key={p.name} className="card">
-            <h2>
-              {p.name} <span className="muted small">{p.time}</span>
-            </h2>
-            <div className="pattern" style={{ gridTemplateColumns: `repeat(${p.slots.length}, 1fr)` }}>
-              {[...p.slots].map((s, i) => (
-                <span key={i} className={`slot slot-${s === '-' ? 'miss' : s.toLowerCase()}`} aria-label={s === 'D' ? 'down' : s === 'U' ? 'up' : 'miss'}>
-                  {s === 'D' ? '↓' : s === 'U' ? '↑' : '·'}
-                </span>
-              ))}
-              {p.beats.map((b, i) => (
-                <span key={`b${i}`} className={b === '&' ? 'beat and' : 'beat'}>
-                  {b}
-                </span>
-              ))}
-            </div>
-            <p className="muted small">{p.note}</p>
-          </li>
-        ))}
-      </ul>
-    </>
-  );
-}
-
-function TabGuide() {
-  return (
-    <div className="tab-guide">
-      <p>
-        A <strong>tab</strong> shows exactly which string and fret to play, one note at a time. It's used for melodies,
-        intros and solos.
-      </p>
-      <pre className="tab">{`A|-----0---3---|
-E|---0---------|
-C|-0-----------|
-G|-------------|`}</pre>
-      <ul>
-        <li>
-          Each line is a <strong>string</strong>. The top line is the A string (the one nearest the floor), the bottom
-          line is the G string.
-        </li>
-        <li>
-          Each number is a <strong>fret</strong>: <strong>0</strong> means play the string open, <strong>3</strong>{' '}
-          means press it at the 3rd fret.
-        </li>
-        <li>
-          Read from <strong>left to right</strong>. The example plays: C string open, E string open, A string open, then
-          A string at the 3rd fret.
-        </li>
-        <li>Numbers stacked on top of each other are played together, like a chord.</li>
-        <li>
-          Other signs you may see: <strong>h</strong> = hammer-on, <strong>p</strong> = pull-off, <strong>/</strong> and{' '}
-          <strong>{'\\'}</strong> = slide up or down, <strong>x</strong> = muted.
-        </li>
-        <li>Tabs don't show rhythm well: listen to the song to hear how long each note lasts.</li>
-      </ul>
-    </div>
   );
 }

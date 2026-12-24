@@ -5,7 +5,9 @@ import { AlertTriangle, FileText } from 'lucide-react';
 import { transposer } from '../lib/chords';
 import { convertPaste } from '../lib/importPaste';
 import { keepSongDetails, songToChordSheet } from '../lib/importText';
+import { ownNames } from '../lib/ownChords';
 import { parseSong, type Song } from '../lib/song';
+import { useDeviceData } from '../lib/store';
 import SongSheet from './SongSheet';
 
 export default function RepastePanel({
@@ -20,21 +22,24 @@ export default function RepastePanel({
   /** Gives the new song-file text. */
   onUse: (text: string) => void;
 }) {
+  const own = ownNames(useDeviceData());
   const [paste, setPaste] = useState('');
   const deferred = useDeferredValue(paste);
   const m = current.meta;
 
   const result = useMemo(() => {
     if (!deferred.trim()) return null;
-    const r = convertPaste(deferred, { title: '', artist: '', language: '', spotify: '', added: m.added ?? '' });
+    // Chord names with spaces ("Spooky C") are only known from the owner's own chords and this song.
+    const chords = [...own.keys(), ...current.chords];
+    const r = convertPaste(deferred, { title: '', artist: '', language: '', spotify: '', added: m.added ?? '' }, chords);
     // Title and artist: from the new text if it has them, else as they are now.
     const title = r.guessedTitle || m.title;
     const artist = r.guessedArtist || m.artist;
-    const fixed = convertPaste(deferred, { title, artist, language: m.language, spotify: '', added: m.added ?? '' });
+    const fixed = convertPaste(deferred, { title, artist, language: m.language, spotify: '', added: m.added ?? '' }, chords);
     const text = keepSongDetails(fixed.text, currentText).replace(/\{title: .*\}/, `{title: ${title}}`).replace(/\{artist: .*\}/, `{artist: ${artist}}`);
     return { text, song: parseSong(text, current.id), warnings: fixed.warnings.filter((w) => !/^No (title|artist)/.test(w)) };
-  }, [deferred, m, currentText, current.id]);
-  const t = result ? transposer(result.song.meta.key, result.song.chords, 0) : null;
+  }, [deferred, m, currentText, current, own]);
+  const t = result ? transposer(result.song.meta.key, result.song.chords, 0, own) : null;
 
   return (
     <div className="repaste">

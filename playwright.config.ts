@@ -1,11 +1,16 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// PORT lets two halves of the tests run side by side.
+const port = process.env.PORT ?? '4791';
+
 export default defineConfig({
   testDir: 'tests',
-  use: { baseURL: process.env.BASE_URL ?? 'http://localhost:4791/ukulele/' },
+  // Share single tests (not whole files) between the workers: same load, finishes sooner.
+  fullyParallel: true,
+  use: { baseURL: process.env.BASE_URL ?? `http://localhost:${port}/ukulele/` },
   webServer: {
-    command: 'npm run preview -- --port 4791 --strictPort',
-    url: 'http://localhost:4791/ukulele/',
+    command: `npm run preview -- --port ${port} --strictPort`,
+    url: `http://localhost:${port}/ukulele/`,
     reuseExistingServer: false,
   },
   projects: [

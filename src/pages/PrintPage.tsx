@@ -6,6 +6,7 @@ import SongSheet from '../components/SongSheet';
 import { chordView } from '../lib/chordPrefs';
 import { songChords } from '../lib/easier';
 import { useLibrary } from '../lib/library';
+import { ownNames } from '../lib/ownChords';
 import { shownExtras, songModes } from '../lib/pronounce';
 import type { Song } from '../lib/song';
 import { useDeviceData, type DeviceData } from '../lib/store';
@@ -78,11 +79,11 @@ export default function PrintPage({ kind }: { kind: 'song' | 'setlist' }) {
 
 function PrintSong({ song, data }: { song: Song; data: DeviceData }) {
   const state = data.songs[song.id];
-  const c = songChords(song, state);
+  const c = songChords(song, state, ownNames(data));
   const m = song.meta;
   const modes = songModes(song, data);
   const tuning = getTuning(data.settings.tuning);
-  const chords = [...new Set(song.chords.map(c.chord))].filter((x) => /^[A-G]/.test(x));
+  const chords = c.shown;
   const view = state?.view ?? 'chords';
   const facts = [
     c.capo ? `Capo ${c.capo} (sounds in ${c.soundsIn ?? '?'})` : undefined,

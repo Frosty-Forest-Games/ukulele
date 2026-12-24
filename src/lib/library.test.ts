@@ -9,7 +9,7 @@ const data = (over: Partial<DeviceData> = {}): DeviceData => ({
   userSongs: {},
   setlists: {},
   log: {},
-  trainer: {},
+  trainer: {}, ownChords: {},
   ...over,
 });
 
