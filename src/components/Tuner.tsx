@@ -128,11 +128,33 @@ export default function Tuner() {
 
   return (
     <div className="tuner">
-      <p className="muted small">
-        Tuning: {tuning.label} (change it in More → Settings). Start the tuner and play one string. It finds the string
-        by itself; if a string is far out of tune, tap its peg to tune that one. Each string gets a ✓ once it stays in
-        tune for a moment.
-      </p>
+      <div className="tuner-buttons">
+        {on ? (
+          <button className="chip-button" onClick={() => stopRef.current()}>
+            <MicOff size={18} aria-hidden /> Stop tuner
+          </button>
+        ) : (
+          <button className="button" onClick={() => void start()}>
+            <Mic size={18} aria-hidden /> Start tuner
+          </button>
+        )}
+        {tuned.some(Boolean) && (
+          <button
+            className="chip-button"
+            onClick={() => {
+              setTuned(tuning.midi.map(() => false));
+              setPicked(null);
+            }}
+          >
+            <RotateCcw size={16} aria-hidden /> Tune again
+          </button>
+        )}
+      </div>
+      {error && (
+        <p className="error-text small" role="alert">
+          {error}
+        </p>
+      )}
 
       <div className={inTune ? 'tuner-display in-tune' : 'tuner-display'} aria-live="polite">
         <TunerDial cents={reading?.cents ?? null} inTune={inTune} />
@@ -186,34 +208,6 @@ export default function Tuner() {
         </div>
       </div>
 
-      <div className="tuner-buttons">
-        {on ? (
-          <button className="chip-button" onClick={() => stopRef.current()}>
-            <MicOff size={18} aria-hidden /> Stop tuner
-          </button>
-        ) : (
-          <button className="button" onClick={() => void start()}>
-            <Mic size={18} aria-hidden /> Start tuner
-          </button>
-        )}
-        {tuned.some(Boolean) && (
-          <button
-            className="chip-button"
-            onClick={() => {
-              setTuned(tuning.midi.map(() => false));
-              setPicked(null);
-            }}
-          >
-            <RotateCcw size={16} aria-hidden /> Tune again
-          </button>
-        )}
-      </div>
-      {error && (
-        <p className="error-text small" role="alert">
-          {error}
-        </p>
-      )}
-
       <div className="tuner-strings" role="group" aria-label="Strings">
         <span className="muted small">Hear the notes:</span>
         {tuning.midi.map((midi, i) => (
@@ -222,6 +216,12 @@ export default function Tuner() {
           </button>
         ))}
       </div>
+
+      <p className="muted small">
+        Tuning: {tuning.label} (change it in More → Settings). Start the tuner and play one string. It finds the string
+        by itself; if a string is far out of tune, tap its peg to tune that one. Each string gets a ✓ once it stays in
+        tune for a moment.
+      </p>
     </div>
   );
 }

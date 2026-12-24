@@ -2425,12 +2425,12 @@ input[type='password'] {
   display: grid;
   justify-items: center;
   width: 100%;
-  max-width: 420px;
+  max-width: 600px;
 }
 
 .tuner-dial {
   width: 100%;
-  max-width: 340px;
+  max-width: 300px;
   height: auto;
 }
 
@@ -2524,7 +2524,7 @@ input[type='password'] {
 
 .tuner-head {
   position: relative;
-  width: min(100%, 300px);
+  width: 200px;
 }
 
 .tuner-head img {
@@ -3531,4 +3531,54 @@ input[type='password'] {
 .chord-hover svg {
   width: 100%;
   height: auto;
+}
+
+/* Tuner: Auto shows when it's on; button, dial and pegs fit one phone screen */
+.tuner-auto[aria-checked='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+@media (max-width: 767px) {
+  .tuner {
+    gap: 8px;
+  }
+
+  .tuner-dial {
+    max-width: 230px;
+  }
+
+  .tuner-note {
+    font-size: 2rem;
+  }
+
+  .tuner-advice {
+    margin-top: 4px;
+    min-height: 2.8em; /* room for two lines, so the pegs don't jump */
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+
+  .tuner-head {
+    width: 170px;
+  }
+
+  .tuner-peg {
+    width: 46px;
+    height: 46px;
+  }
+
+  .tuner-turn {
+    padding: 3px 5px 3px 3px;
+    font-size: 0.7rem;
+  }
+
+  .tuner-turn.left {
+    left: calc(100% + 4px);
+  }
+
+  .tuner-turn.right {
+    right: calc(100% + 4px);
+  }
 }
