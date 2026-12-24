@@ -121,7 +121,8 @@ ai, ai, ai, ai,   KAHN-tah ee noh YOH-res
 - Tunings: standard high-G (default), low-G, baritone (D G B E). Diagrams redraw.
 - Left-handed mirror mode.
 - **My chords:** tick chords the owner can play → "playable now" badge and filter on songs.
-- Strumming patterns reference (e.g. D-DU-UDU with arrows) and a short "how to read tabs" guide.
+- **Identify:** dots on an empty neck → chord name(s), notes, "Open in Find"; unknown shapes can be saved as **My own chords** and used in songs.
+- **Basics:** strumming patterns (e.g. D-DU-UDU with arrows), how to read tabs, chord names explained, chords that go together, notes on the neck, fingerpicking.
 
 ---
 
@@ -210,7 +211,7 @@ G|-------------|
 | Home | Learning shelf, refresh reviews due, Song of the day, Play something, recently opened |
 | Library | Songs / Artists, search, filters, sort, status views (Learned / Learning / To learn / Archive) |
 | Practice | Tuner, metronome, chord change trainer, practice log |
-| Chords | Chord library, My chords, strumming patterns, tab guide |
+| Chords | Find, Identify, My chords, Basics |
 | More | Import, setlists, settings (tuning, left-handed, theme, pronunciation defaults), backup |
 
 ---

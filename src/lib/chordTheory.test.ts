@@ -67,3 +67,12 @@ describe('notes', () => {
     expect(chordName(1, '')).toBe('C#');
   });
 });
+
+it('shows the closest simple chord for names it does not know', () => {
+  const close = (n: string) => parseChordName(n)?.type.id;
+  expect(close('Cdim add4')).toBe('dim');
+  expect(close('Caug add9')).toBe('aug');
+  expect(close('Csus4 add6')).toBe('sus4');
+  expect(close('C13')).toBe('7');
+  expect(parseChordName('Dreamy')).toBeNull();
+});

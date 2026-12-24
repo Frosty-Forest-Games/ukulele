@@ -133,6 +133,8 @@ function lookupType(suffix: string): ChordType | undefined {
 
 /** For chords the app doesn't know (like "13" or "7#11"), a simpler chord that sounds close. */
 function closestType(suffix: string): ChordType {
+  const start = suffix.match(/^(dim|aug|sus[24])/)?.[1];
+  if (start) return TYPE_BY_ID.get(start)!;
   const minor = /^(m|min|-)(?!aj)/.test(suffix);
   const seventh = /7|9|11|13/.test(suffix);
   const majorSeventh = /maj|M7|Δ/.test(suffix);

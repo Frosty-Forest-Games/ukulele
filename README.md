@@ -25,7 +25,17 @@ works without internet too.
   the new version (or tap **Fill in this song** and change the text), tap **Use this version**, then
   **Save**. The song's key, tags, tempo and Spotify link are kept.
 
-### Sync a new device
+### Chords
+
+- **Find:** pick or type a chord to see every way to play it.
+- **Identify:** played something and wonder what it is? Put dots where your fingers were and tap **Identify**.
+  If it isn't a standard chord, tap **Save to My chords** and give it a name.
+- **My chords:** the chords you can play, and **My own chords**: the ones you saved. Rename or delete them here.
+  To use one in a song: open the song, tap **Edit**, tap a letter, and pick it under **My own chords**.
+- **Basics:** strumming, reading tabs, what chord names mean, chords that go together, the notes on the neck,
+  and fingerpicking.
+
+## Sync a new device
 
 Sync keeps your songs, edits, statuses, notes, setlists and practice time the same on every device.
 Each browser and the installed app count as a separate device, and each one is set up once.

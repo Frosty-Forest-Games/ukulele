@@ -34,7 +34,7 @@ export function OwnChordGroup() {
     const { name, aka = [] } = data.ownChords[id];
     const used = songs.filter((s) => s.chords.some((c) => c === name || aka.includes(c))).length;
     const warning = used
-      ? ` ${used === 1 ? '1 song uses' : `${used} songs use`} it: the name stays in the song, but without a shape.`
+      ? ` ${used === 1 ? '1 song uses' : `${used} songs use`} it: the name stays there, but your shape will be gone.`
       : '';
     if (await askConfirm(`Delete your chord "${name}"?${warning}`, 'Delete', true)) deleteOwnChord(id);
   };
